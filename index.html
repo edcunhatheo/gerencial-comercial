@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261129-1530';
+const APP_VERSION='20261129-1700';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -3866,6 +3866,9 @@ function buildNav(){
     :USER.perfil==='head'
     ?[['d-dash','Dashboard','painel'],['d-ativ','Atividade','ativ'],['d-tarefas','Tarefas','tarefas'],['d-guia','Guia do dia','guia'],['d-agenda','Agenda','agenda'],['d-historico','Histórico','hist'],['a-upload','Subir planilha','upload'],['a-dash','Meu painel','painel']]
     :[['a-opps','Guia do dia','guia'],['d-tarefas','Tarefas','tarefas'],['d-ativ','Atividade','ativ'],['d-agenda','Agenda','agenda'],['d-metas','Metas','metas'],['d-historico','Histórico','hist'],['a-upload','Subir planilha','upload'],['a-dash','Meu painel','painel']];
+  // líder de corretores parceiros: a aba Investor é o time dele; o diretor vê os três times
+  if(ehLiderParceiros()){const i=tabs.findIndex(t=>t[0]==='d-guia'||t[0]==='a-opps');tabs.splice(i+1,0,['d-equipe','Investor','carteira'])}
+  else if(isDiretor){const i=tabs.findIndex(t=>t[0]==='d-investor');tabs.splice(i+1,0,['d-equipe','Times parceiros','usuar'])}
   document.getElementById('main-nav').innerHTML=tabs.map(([v,lb,ic])=>
     `<button class="nav-tab${v===curView?' active':''}" title="${lb}" onclick="setView('${v}',this)">${svgIco(ic)}<span class="tab-lb">${lb}</span></button>`).join('');
   // Metas e Funis saíram do menu, mas continuam abrindo pelo Dashboard
@@ -3892,7 +3895,8 @@ function renderCurView(){
   if(v==='d-dash')renderDashboard(c);
   else if(v==='diretor')renderDiretor(c);
   else if(v==='d-pipeline')renderDPipeline(c);
-  else if(v==='d-guia')renderAssessorOpps(c);
+  else if(v==='d-guia'){renderAssessorOpps(c);um1Injeta(c)}
+  else if(v==='d-equipe')renderEquipe(c);
   else if(v==='d-tarefas')renderTarefas(c);
   else if(v==='d-metas')renderMetas(c);
   else if(v==='d-upload')renderUpload(c);
@@ -3905,7 +3909,7 @@ function renderCurView(){
   else if(v==='d-semana')renderSemana(c);
   else if(v==='d-agenda')renderAgendaExterna(c);
   else if(v==='d-historico')renderHistorico(c);
-  else if(v==='a-opps')renderAssessorOpps(c);
+  else if(v==='a-opps'){renderAssessorOpps(c);um1Injeta(c)}
   else if(v==='a-upload')renderTeamUpload(c);
   else if(v==='a-dash')renderAssessorDash(c);
   else if(v==='a-daily')renderAssessorDaily(c);
@@ -12865,6 +12869,176 @@ function escondidoDoLider(r){
   if(equipeDoCorretor(parceiroDe(r))===minha)return false;           // produção do time dele
   const h0=(r.historico||[]).find(h=>h&&h.usuario);                   // card que ele mesmo criou
   return !(h0&&norm(h0.usuario)===norm(USER.nome));
+}
+const ehLiderParceiros=()=>!!(USER&&equipeDoLider(USER.nome));
+const eqEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const eqQ=s=>"'"+String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"'";
+const eqAgora=()=>{const n=new Date();return n.toLocaleDateString('pt-BR')+' '+n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+// o time na tela: o do líder logado; o diretor escolhe
+function eqLider(){
+  const meu=USER&&equipeDoLider(USER.nome);if(meu)return meu;
+  const ks=Object.keys(EQUIPES_PARCEIROS);
+  return ks.includes(window._eqLider)?window._eqLider:ks[0];
+}
+
+// ══ ABA INVESTOR DO LÍDER: o time dele no THE INVESTOR ══
+// "The investor" e "Oportunidades" vêm do Painel de Indicações (o Apps Script grava um
+// resumo em metas/hub_equipe a cada indicação). "Aderência" é marcada pelo líder.
+const AREA_HUB_EQUIPE='hub_equipe',AREA_ADER='equipe_ader';
+async function renderEquipe(c){
+  c=c||document.getElementById('main-content');
+  c.innerHTML='<div class="mc-sub" style="padding:20px 0">Carregando o time…</div>';
+  let resumo=null,ader=[];
+  try{
+    const [r,a]=await Promise.all([
+      db('GET','metas','','area=eq.'+AREA_HUB_EQUIPE+'&order=created_at.desc&limit=1'),
+      db('GET','metas','','area=eq.'+AREA_ADER+'&limit=500')]);
+    try{resumo=JSON.parse((r&&r[0]&&r[0].produto)||'null')}catch(e){resumo=null}
+    ader=a||[];
+  }catch(e){c.innerHTML='<div class="mc-sub">Não consegui carregar o time: '+eqEsc(e.message)+'</div>';return}
+  window._eqAder=ader;
+  const lider=eqLider(),time=EQUIPES_PARCEIROS[lider].corretores;
+  const porNome={};((resumo&&resumo.corretores)||[]).forEach(x=>{porNome[norm(x.nome)]=x});
+  const aderiu=n=>ader.some(m=>norm(m.assessor)===norm(n)&&Number(m.meta_valor)>0);
+  const linhas=time.map(n=>{const x=porNome[norm(n)]||{};return {nome:n,nomes:x.nomes||0,ultimo:x.ultimo||'',painel:!!x.painel,ader:aderiu(n)}});
+  const enviaram=linhas.filter(l=>l.nomes>0).length,total=linhas.reduce((s,l)=>s+l.nomes,0),ad=linhas.filter(l=>l.ader).length;
+  const pode=USER.perfil==='diretor'||equipeDoLider(USER.nome)===lider;
+  const kpi=(v,l)=>'<div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 16px;min-width:140px">'
+    +'<div style="font-size:22px;font-weight:800">'+v+'</div><div style="font-size:11px;color:var(--muted)">'+l+'</div></div>';
+  const escolhe=USER.perfil==='diretor'
+    ?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">'+Object.keys(EQUIPES_PARCEIROS).map(k=>
+      '<button class="btn sm'+(k===lider?' wine':'')+'" onclick="window._eqLider='+eqQ(k)+';renderEquipe()">'+eqEsc(k)+'</button>').join('')+'</div>':'';
+  const dataBR=d=>d?d.split('-').reverse().join('/'):'—';
+  c.innerHTML='<div><h2 class="mc-tit">Investor — time de '+eqEsc(lider)+'</h2>'
+    +'<div class="mc-sub">Corretores parceiros do time: quem já mandou nomes pelo THE INVESTOR e quantos. '
+    +(resumo&&resumo.em?'Atualizado em '+new Date(resumo.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'.':'Ainda sem resumo do Painel de Indicações.')+'</div></div>'
+    +escolhe
+    +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">'
+      +kpi(time.length,'corretores no time')+kpi(enviaram+' <span style="font-size:13px;color:var(--muted)">('+Math.round(enviaram/Math.max(1,time.length)*100)+'%)</span>','mandaram nomes')
+      +kpi(total,'nomes enviados')+kpi(ad,'com aderência')+'</div>'
+    +'<div style="overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:8px">'
+    +'<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:var(--wine);color:#fff;text-align:center">'
+      +'<th style="padding:9px 12px;text-align:left">Corretor</th><th style="padding:9px">The investor</th><th style="padding:9px">Aderência</th>'
+      +'<th style="padding:9px">Oportunidades</th><th style="padding:9px">Último envio</th><th style="padding:9px">Painel do corretor</th></tr></thead><tbody>'
+    +linhas.map(l=>'<tr style="border-top:1px solid var(--border-l);text-align:center">'
+      +'<td style="padding:8px 12px;text-align:left;font-weight:600'+(l.ader||l.nomes?';color:#2E7D4F':'')+'">'+eqEsc(l.nome)+'</td>'
+      +'<td style="font-size:17px" title="'+(l.nomes?'Já mandou nomes':'Ainda não mandou nomes')+'">'+(l.nomes?'☑':'☐')+'</td>'
+      +'<td>'+(pode?'<button class="btn sm'+(l.ader?' wine':'')+'" style="min-width:56px" title="Clique para trocar" onclick="eqAderTroca('+eqQ(l.nome)+','+(l.ader?0:1)+')">'+(l.ader?'Sim':'Não')+'</button>'
+        :(l.ader?'Sim':'Não'))+'</td>'
+      +'<td style="font-weight:700">'+(l.nomes||'')+'</td>'
+      +'<td style="color:var(--muted)">'+dataBR(l.ultimo)+'</td>'
+      +'<td style="color:'+(l.painel?'#2E7D4F':'var(--muted-l)')+'">'+(l.painel?'Ativo':'—')+'</td></tr>').join('')
+    +'</tbody></table></div>'
+    +'<div style="font-size:11px;color:var(--muted-l);margin-top:8px">The investor e Oportunidades vêm das indicações do Painel de Indicações. '
+    +'Painel do corretor = já criou a senha do Painel do Corretor. Aderência você marca aqui. O 1:1 de Seguro de vida e DIT fica no Guia do dia.</div>';
+}
+async function eqAderTroca(nome,v){
+  try{
+    const velhos=(window._eqAder||[]).filter(m=>norm(m.assessor)===norm(nome));
+    for(const m of velhos)await db('DELETE','metas','','id=eq.'+m.id);
+    if(v)await db('POST','metas',[{mes:'0001-01',assessor:nome,area:AREA_ADER,produto:'',meta_valor:1}]);
+    renderEquipe();
+  }catch(e){showToast('Não consegui salvar: '+e.message)}
+}
+
+// ══ 1:1 DE SEGURO DE VIDA E DIT (Guia do dia do líder) ══
+// O líder escolhe o corretor do time e bate o pipe com ele. O que ele lança vira card de
+// Seguro de vida no Kanban (QRK, com o carimbo do corretor) e aparece no pipe do corretor
+// no Painel do Corretor. O que o corretor cadastra lá já está aqui na hora do 1:1.
+function um1Etapas(){
+  const vistos=new Set(),out=[];
+  [].concat(SC_CHAIN,colunasDaArea('seg')||[]).forEach(n=>{
+    if(!n||vistos.has(norm(n))||colunaOculta(n,'seg'))return;vistos.add(norm(n));out.push(n)});
+  return out;
+}
+function um1Cards(cor){
+  return (OPPS||[]).filter(r=>r.area==='seg'&&norm(parceiroDe(r))===norm(cor));
+}
+function blocoUm1(){
+  const lider=eqLider(),lista=EQUIPES_PARCEIROS[lider].corretores.slice().sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const cor=lista.includes(window._um1)?window._um1:'';
+  const abertoDe=n=>um1Cards(n).filter(r=>!fechadaPor(r.sc,r.pb)).length;
+  const sel='<select onchange="um1Sel(this.value)" style="min-width:280px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text)">'
+    +'<option value="">Escolha o corretor…</option>'+lista.map(n=>{const a=abertoDe(n);
+      return '<option'+(n===cor?' selected':'')+' value="'+eqEsc(n)+'">'+eqEsc(n)+(a?' · '+a+' em aberto':'')+'</option>'}).join('')+'</select>';
+  let corpo='<div style="font-size:12px;color:var(--muted);margin-top:8px">Escolha o corretor para ver o pipe de Seguro de vida e DIT dele e lançar as oportunidades do 1:1.</div>';
+  if(cor){
+    const cards=um1Cards(cor);
+    const abertas=cards.filter(r=>!fechadaPor(r.sc,r.pb));
+    const fechadas=cards.filter(r=>/^(a boletar|boletado)$/.test(norm(r.pb||'')));
+    const kpi=(v,l)=>'<div style="border:1px solid var(--border);border-radius:8px;padding:8px 14px;min-width:120px"><div style="font-size:18px;font-weight:800">'+v+'</div><div style="font-size:11px;color:var(--muted)">'+l+'</div></div>';
+    const inp='style="padding:7px 9px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text);font-size:12.5px;min-width:0"';
+    const origem=r=>{const h=(r.historico||[]).find(x=>x&&x.campo==='Criação');const u=h&&String(h.usuario||'');
+      return /hub/i.test(u)?'pelo corretor':/1:1/.test(String(h&&h.para||''))?'no 1:1':'no Gerencial'};
+    const ordem=um1Etapas();
+    const linhas=cards.slice().sort((a,b)=>(fechadaPor(a.sc,a.pb)-fechadaPor(b.sc,b.pb))||(ordem.indexOf(a.sc)-ordem.indexOf(b.sc))||String(a.todo_data||'9').localeCompare(String(b.todo_data||'9')));
+    corpo='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">'
+      +kpi(abertas.length,'em aberto')+kpi(fmtR(abertas.reduce((s,r)=>s+(Number(r.pipe)||0),0)),'pipe em prêmio')
+      +kpi(fechadas.length,'fechadas')+kpi(cards.length,'no total')+'</div>'
+      +'<div style="border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:12px;background:var(--wine-ll)">'
+      +'<div style="font-weight:700;font-size:13px;margin-bottom:8px">Nova oportunidade de '+eqEsc(cor)+'</div>'
+      +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">'
+        +'<input id="u1-cli" placeholder="Nome do cliente" '+inp+'>'
+        +'<select id="u1-prod" '+inp+'><option value="SEGURO DE VIDA">Seguro de vida</option><option value="DIT">DIT</option></select>'
+        +'<select id="u1-et" '+inp+'>'+ordem.map(n=>'<option'+(n==='Agendar Reunião'?' selected':'')+'>'+eqEsc(n)+'</option>').join('')+'<option value="__fechado">Fechado (boleta)</option></select>'
+        +'<input id="u1-premio" type="number" min="0" step="0.01" placeholder="Prêmio R$" '+inp+'>'
+        +'<select id="u1-seg" '+inp+'>'+opcoesSeguradora('')+'</select>'
+        +'<input id="u1-todo" placeholder="Próxima ação" '+inp+'>'
+        +'<input id="u1-data" type="date" '+inp+'>'
+      +'</div><div style="display:flex;gap:10px;align-items:center;margin-top:10px">'
+        +'<button class="btn wine sm" id="u1-go" onclick="um1Salvar()">Lançar no Kanban</button>'
+        +'<span style="font-size:11px;color:var(--muted)">Entra no Kanban de Seguro de vida (QRK) e no pipe do corretor no Painel do Corretor.</span></div></div>'
+      +(linhas.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px">'
+        +'<thead><tr style="text-align:left;color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em">'
+        +'<th style="padding:6px">Cliente</th><th>Produto</th><th>Etapa</th><th>Prêmio</th><th>Seguradora</th><th>Próxima ação</th><th>Quando</th><th>Origem</th></tr></thead><tbody>'
+        +linhas.map(r=>{const fch=fechadaPor(r.sc,r.pb);
+          return '<tr style="border-top:1px solid var(--border-l);cursor:pointer'+(fch?';opacity:.6':'')+'" onclick="openEdit('+eqQ(r.id)+')" title="Abrir o card">'
+          +'<td style="padding:7px 6px;font-weight:700">'+eqEsc(r.cliente)+'</td>'
+          +'<td>'+(/\bdit\b/i.test(r.produto||'')?'DIT':'Vida')+'</td>'
+          +'<td>'+eqEsc(r.sc||'—')+(r.pb?' <span style="font-size:10.5px;color:var(--muted)">· '+eqEsc(r.pb)+'</span>':'')+'</td>'
+          +'<td>'+fmtR(Number(r.pipe)||0)+'</td><td>'+eqEsc(seguradoraDe(r)||'—')+'</td>'
+          +'<td>'+eqEsc(r.todo||'')+'</td><td>'+(r.todo_data?String(r.todo_data).slice(0,10).split('-').reverse().join('/'):'')+'</td>'
+          +'<td style="color:var(--muted)">'+origem(r)+'</td></tr>'}).join('')
+        +'</tbody></table></div><div style="font-size:11px;color:var(--muted-l);margin-top:6px">Clique na linha para abrir o card e mudar etapa, prêmio ou próxima ação.</div>'
+        :'<div style="font-size:12px;color:var(--muted)">'+eqEsc(cor)+' ainda não tem oportunidades de Seguro de vida ou DIT. Lance a primeira acima.</div>');
+  }
+  return '<div style="background:var(--card);border:1px solid var(--border);border-left:4px solid var(--wine);border-radius:8px;padding:14px 16px;margin-bottom:16px">'
+    +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">'
+    +'<div><div style="font-weight:800;font-size:15px">1:1 de Seguro de vida e DIT</div>'
+    +'<div style="font-size:11.5px;color:var(--muted)">Time de '+eqEsc(lider)+' · bata o pipe com o corretor</div></div>'+sel+'</div>'+corpo+'</div>';
+}
+function um1Injeta(c){
+  if(!ehLiderParceiros()||!c)return;
+  const v=document.getElementById('um1-box');if(v)v.remove();
+  c.insertAdjacentHTML('afterbegin','<div id="um1-box">'+blocoUm1()+'</div>');
+}
+function um1Sel(v){window._um1=v||'';const b=document.getElementById('um1-box');if(b)b.innerHTML=blocoUm1()}
+async function um1Salvar(){
+  const cor=window._um1;if(!cor)return;
+  const val=id=>(document.getElementById(id)||{}).value||'';
+  const cliente=val('u1-cli').trim(),et=val('u1-et'),premio=parseFloat(val('u1-premio'))||0;
+  const todo=val('u1-todo').trim(),data=val('u1-data'),seg=val('u1-seg'),prod=val('u1-prod')||'SEGURO DE VIDA';
+  const fechado=et==='__fechado';
+  if(!cliente){showToast('Digite o nome do cliente.');return}
+  if(fechado&&!premio){showToast('Para lançar como fechado, informe o prêmio.');return}
+  const sc=fechado?'Cliente Topou':et,pb=fechado?'A Boletar':'';
+  const falta=faltaProximoPasso(sc,pb,todo,data);
+  if(falta){showToast(falta.msg);return}
+  const ds=eqAgora(),hoje=localISO(new Date());
+  const opp={area:'seg',assessor:norm(cor).toUpperCase().slice(0,80),cliente,produto:prod,pipe:premio,atual:fechado?premio:0,
+    sc,pb,todo:todo||(fechado?'Conferir a boleta lançada no 1:1':''),todo_data:data||(fechado?hoje:null),
+    data_boleta:fechado?hoje:null,reuniao_data:null,responsavel:'',fonte:'THE INVESTOR',
+    obs:'Oportunidade de '+(prod==='DIT'?'DIT':'Seguro de vida')+' do corretor '+cor+', lançada pelo líder no 1:1.',
+    historico:[{campo:'Criação',de:'',para:'Oportunidade de '+prod+' do corretor '+cor+' (lançada pelo líder no 1:1)',usuario:USER.nome,data:ds},
+      marcaEmpresa('qrk',ds),
+      {campo:CAMPO_PARCEIRO,de:'',para:cor,usuario:USER.nome,data:ds}]
+      .concat(seg?[{campo:CAMPO_SEGURADORA,de:'',para:seg,usuario:USER.nome,data:ds}]:[])};
+  const b=document.getElementById('u1-go');if(b)b.disabled=true;
+  try{
+    await db('POST','oportunidades',[opp]);
+    showToast('Lançado no Kanban e no pipe de '+cor,true);
+    await loadData();renderCurView();
+  }catch(e){showToast('Não consegui lançar: '+e.message);if(b)b.disabled=false}
 }
 function opcoesParceiro(atual){
   const lista=[...CORRETORES_PARCEIROS].sort((a,b)=>a.localeCompare(b,'pt-BR'));
