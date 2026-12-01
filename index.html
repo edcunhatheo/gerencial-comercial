@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261201-1130';
+const APP_VERSION='20261201-1230';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -10354,6 +10354,36 @@ async function bulkAplicarEmpresa(){
     +(empAtual()&&empAtual()!==alvo?' — e saíram desta tela, que está vendo só '+empNome(empAtual()):''),true);
   await loadData();renderAssessorOpps();
 }
+// ── TROCAR A ÁREA DE VÁRIAS DE UMA VEZ ──
+// Seleciona a coluna inteira (caixinha no topo da coluna) e joga para outra área.
+// Status, pendência, responsável e empresa ficam; o produto acompanha a área nova
+// quando a área tem produto fixo. A troca fica na linha do tempo de cada card.
+const PRODUTO_DA_AREA={cons:'ALAVANCAGEM FINANCEIRA/PAT',seg:'SEGURO DE VIDA',saude:'PLANO DE SAÚDE'};
+async function bulkAplicarArea(){
+  const sel=document.getElementById('bulk-area');
+  const alvo=sel&&sel.value;
+  if(!alvo||!AREAS[alvo]){showToast('Escolha a área para aplicar');return}
+  const ids=[...SELECTED].filter(id=>{const r=acharOpp(id);return r&&r.area!==alvo});
+  if(!ids.length){showToast('As selecionadas já são de '+AREAS[alvo].name);return}
+  if(!confirm('Passar '+ids.length+' oportunidade'+(ids.length>1?'s':'')+' para '+AREAS[alvo].name+'?\n\n'
+    +'Status, pendência, responsável e empresa continuam os mesmos. A troca fica na linha do tempo de cada uma.'))return;
+  const ag=new Date();
+  const ds=ag.toLocaleDateString('pt-BR')+' '+ag.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const fixos=Object.values(PRODUTO_DA_AREA).map(norm);
+  let ok=0;
+  for(const id of ids){
+    const r=acharOpp(id);if(!r)continue;
+    const patch={area:alvo,updated_at:ag.toISOString()};
+    if(PRODUTO_DA_AREA[alvo])patch.produto=PRODUTO_DA_AREA[alvo];
+    else if(fixos.includes(norm(r.produto||'')))patch.produto='';
+    patch.historico=[...(r.historico||[]),{campo:'Área',de:(AREAS[r.area]||{}).name||r.area||'',para:AREAS[alvo].name,usuario:USER.nome,data:ds}];
+    try{await db('PATCH','oportunidades',patch,'id=eq.'+id);ok++}catch(e){}
+  }
+  SELECTED.clear();
+  showToast(ok+' oportunidade'+(ok!==1?'s':'')+' agora em '+AREAS[alvo].name
+    +(window._kbArea&&window._kbArea!==alvo?' — saíram desta tela, que está filtrada em outra área':''),true);
+  await loadData();renderAssessorOpps();
+}
 async function bulkAplicar(campo){
   const sel=document.getElementById(campo==='sc'?'bulk-sc':campo==='pb'?'bulk-pb':'bulk-resp');
   const v=sel?sel.value:'';
@@ -11676,10 +11706,12 @@ function renderAssessorOpps(c=document.getElementById('main-content')){
       const colunasKb=[...SC_CHAIN,..._cust];
       const temColuna=r=>colunasKb.some(x=>norm(x)===norm(r.sc||''));
       const naColuna=(r,k)=>norm(r.sc||'')===norm(k)||(!temColuna(r)&&scFunil(r.sc)===norm(k));
-      if(key==='__BOL__')rows=opps.filter(isB);
-      else if(key==='__PERD__')rows=opps.filter(r=>!isB(r)&&isPerdida(r));
-      else if(key==='__NSA__')rows=opps.filter(r=>!isB(r)&&!isPerdida(r)&&norm(r.sc||'')==='nao se aplica');
-      else rows=opps.filter(r=>!isB(r)&&!isPerdida(r)&&norm(r.sc||'')!=='nao se aplica'&&naColuna(r,key));
+      // Boletado = só status Boletado (regra do diretor, 01/12/26). "A Boletar" ainda
+      // está em aberto: fica na coluna do status dele (normalmente Cliente Topou).
+      if(key==='__BOL__')rows=opps.filter(isBol);
+      else if(key==='__PERD__')rows=opps.filter(r=>!isBol(r)&&isPerdida(r));
+      else if(key==='__NSA__')rows=opps.filter(r=>!isBol(r)&&!isPerdida(r)&&norm(r.sc||'')==='nao se aplica');
+      else rows=opps.filter(r=>!isBol(r)&&!isPerdida(r)&&norm(r.sc||'')!=='nao se aplica'&&naColuna(r,key));
       const vol=rows.reduce((s,r)=>s+(key==='__BOL__'?(r.atual||0):(r.atual||r.pipe||0)),0);
       window._kbColIds[mk]=rows.map(r=>r.id);
       const colSel=rows.length>0&&rows.every(r=>SELECTED.has(r.id));
@@ -11766,7 +11798,7 @@ function renderAssessorOpps(c=document.getElementById('main-content')){
 
   // Sem status column (só na visão não segmentada)
   const semStatus=kbOpps.filter(r=>{
-    if(isB(r)||isPerdida(r))return false;
+    if(isBol(r)||isPerdida(r))return false;
     const k=norm(r.sc||'');
     if(k==='nao se aplica')return false;                       // tem coluna própria
     if([...SC_CHAIN,...kbCustomCols()].some(x=>norm(x)===k))return false;
@@ -11788,7 +11820,7 @@ function renderAssessorOpps(c=document.getElementById('main-content')){
       +'<div class="kb-hint">clique no card para editar · use o botão para avançar</div>'
       // Nova oportunidade · virada de mês, na mesma linha do título
       +'<div class="kb-acoes">'
-      +(isDir?'<button class="btn" onclick="viradaDeMes()" title="Arquiva as boletadas e as perdidas: elas saem daqui e da Daily e vão para o Histórico">Virada de mês</button>':'')
+      +(isDir?'<button class="btn" onclick="viradaDeMes()" title="Arquiva o que está com status Boletado: sai daqui e da Daily e vai para o Histórico, com a foto do mês">Virada de mês</button>':'')
       +'<button class="btn wine" onclick="openNewOpp()">+ Nova oportunidade</button>'
       +'</div>'
     +'</div>'
@@ -11872,6 +11904,9 @@ function renderAssessorOpps(c=document.getElementById('main-content')){
         +USUARIOS.filter(u=>u.ativo&&u.perfil!=='diretor').map(u=>'<option>'+u.nome+'</option>').join('')
         +'<option value="__LIMPAR__">— tirar o responsável —</option></select>'
         +'<button class="btn sm wine" onclick="bulkAplicar(\'responsavel\')">Aplicar</button></span>'
+        +(mandaNaArea()?'<span style="display:flex;align-items:center;gap:5px"><select class="filter-sel" id="bulk-area" style="font-size:11px"><option value="">Passar área para...</option>'
+          +areasVis().map(([k,a])=>'<option value="'+k+'">'+a.name+'</option>').join('')
+          +'</select><button class="btn sm wine" onclick="bulkAplicarArea()">Aplicar</button></span>':'')
         +(temDuasEmpresas()?'<span style="display:flex;align-items:center;gap:5px"><select class="filter-sel" id="bulk-emp" style="font-size:11px"><option value="">Passar empresa para...</option>'
           +empresasDoUsuario().map(e=>'<option value="'+e+'">'+EMPRESAS[e].nome+'</option>').join('')
           +'</select><button class="btn sm wine" onclick="bulkAplicarEmpresa()">Aplicar</button></span>':'')
