@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261201-1100';
+const APP_VERSION='20261201-1130';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -11226,16 +11226,24 @@ async function lerFotoDoMes(comp){
   window._fotos[comp]=f;return f;
 }
 // o que este usuário pode ver da foto: o recorte de empresa e, fora o diretor, as áreas dele
-function fotoFiltra(lista){
-  const e=empAtual();
-  return (lista||[]).filter(x=>(!e||!x.emp||x.emp===e)&&(mandaNaArea()||(USER.areas||[]).includes(x.area)));
+function fotoFiltra(lista,semArea){
+  const e=empAtual(),a=semArea?'':(window._hsFotoArea||'');
+  return (lista||[]).filter(x=>(!e||!x.emp||x.emp===e)&&(mandaNaArea()||(USER.areas||[]).includes(x.area))&&(!a||x.area===a));
 }
+function hsFotoArea(a){window._hsFotoArea=a||'';const f=window._fotoTela;if(f)hsFotoPinta(f.comp)}
 async function hsFotoPinta(comp){
   const box=document.getElementById('hs-foto');if(!box)return;
   if(comp==='tudo'){box.innerHTML='';return}
   let foto=await lerFotoDoMes(comp),aoVivo=false;
   if(!foto){foto=fotoDoMes(comp);aoVivo=true}
   window._fotoTela=foto;
+  // filtro de área: só as áreas que tiveram alguma coisa no mês
+  const comDado=Object.keys(AREAS).filter(ak=>['mar','mac','bol'].some(t=>fotoFiltra(foto[t],true).some(x=>x.area===ak)));
+  if(window._hsFotoArea&&!comDado.includes(window._hsFotoArea))window._hsFotoArea='';
+  const aSel=window._hsFotoArea||'';
+  const chipsArea='<div class="hs-chips" style="margin:2px 0 10px">'
+    +'<button class="hs-chip'+(!aSel?' on':'')+'" onclick="hsFotoArea(\'\')">Todas as áreas</button>'
+    +comDado.map(ak=>'<button class="hs-chip'+(aSel===ak?' on':'')+'" onclick="hsFotoArea(\''+ak+'\')">'+AREAS[ak].name+'</button>').join('')+'</div>';
   const mar=fotoFiltra(foto.mar),mac=fotoFiltra(foto.mac),bol=fotoFiltra(foto.bol);
   const vb=bol.reduce((s,x)=>s+(x.valor||0),0);
   // antes de novembro/26 não existia o clique em Marcou: a taxa não faz sentido
@@ -11254,6 +11262,7 @@ async function hsFotoPinta(comp){
       +' <span style="text-transform:none;font-weight:400;letter-spacing:0;color:var(--muted-l)">— '
       +(aoVivo?'calculado agora (este mês ainda não tem foto salva)':'foto salva em '+new Date(foto.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+(foto.por?' por '+eqEsc(foto.por):''))
       +(USER.perfil==='diretor'?' · <a href="#" onclick="event.preventDefault();hsFotoSalvar(\''+comp+'\')">'+(aoVivo?'salvar foto':'atualizar foto')+'</a>':'')+'</span></div>'
+    +chipsArea
     +'<div class="hs-kpis">'
       +kpi('Reuniões marcadas',mar.length,mar.filter(x=>x.mao).length?mar.filter(x=>x.mao).length+' incluídas à mão':'clique em Marcou dos sales ops','var(--blue)','mar')
       +kpi('Reuniões realizadas',mac.length,taxa===null?'registradas no card':taxa+'% das marcadas','var(--green)','mac')
@@ -11276,7 +11285,8 @@ function hsFotoLista(tipo){
   const lista=fotoFiltra(f[tipo]).slice().sort((a,b)=>String(a.iso||a.data).localeCompare(String(b.iso||b.data)));
   const dt=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—';
   const abre=x=>/^aj:/.test(x.id)?'':' style="font-weight:700;cursor:pointer" onclick="closeModal(\'area\');openEdit(\''+x.id+'\')" title="Abrir oportunidade"';
-  document.getElementById('ba-title').innerHTML=T[0]+' <span style="font-size:11px;font-weight:600;color:var(--muted)">· '+mesExtenso(f.comp)+' · '+lista.length+'</span>';
+  const aNome=window._hsFotoArea?((AREAS[window._hsFotoArea]||{}).name||window._hsFotoArea)+' · ':'';
+  document.getElementById('ba-title').innerHTML=T[0]+' <span style="font-size:11px;font-weight:600;color:var(--muted)">· '+aNome+mesExtenso(f.comp)+' · '+lista.length+'</span>';
   document.getElementById('ba-body').innerHTML='<div style="overflow-x:auto"><table class="ba-tbl"><thead><tr><th>Cliente</th><th>Área</th><th>Empresa</th><th>'+T[1]+'</th><th>'+T[2]+'</th>'+(tipo==='bol'?'<th class="r">Volume</th>':'')+'</tr></thead><tbody>'
     +lista.map(x=>'<tr><td'+(abre(x)||' style="font-weight:700"')+'>'+eqEsc(x.cli)+(x.mao?' <span style="font-size:10px;color:var(--muted)">(à mão)</span>':'')+'</td>'
       +'<td>'+((AREAS[x.area]||{}).name||x.area||'—')+'</td><td>'+(x.emp?empNome(x.emp):'—')+'</td>'
