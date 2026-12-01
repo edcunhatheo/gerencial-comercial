@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261201-1000';
+const APP_VERSION='20261201-1100';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -11053,7 +11053,7 @@ function renderHistorico(c=document.getElementById('main-content')){
     c.innerHTML='<div class="hs-vazio"><div style="font-size:26px;margin-bottom:8px"></div>'
       +'<strong>O histórico ainda está vazio.</strong><br>'
       +'Ele se enche na <strong>virada de mês</strong>: no Guia do dia, o botão “Virada de mês” '
-      +'tira as boletadas e as perdidas do fluxo do dia e guarda tudo aqui, separado por competência e por área.'
+      +'tira as boletadas (status Boletado) do fluxo do dia e guarda tudo aqui, separado por competência e por área.'
       +'</div>';
     return;
   }
@@ -11167,11 +11167,13 @@ function abrirHistArea(ak,tipo){
 }
 
 // ── VIRADA DE MÊS ──
-// Fecha o ciclo: tudo que já acabou (boletado ou perdido) sai do fluxo do dia
+// Fecha o ciclo: o que está com status Boletado sai do fluxo do dia
 // e vai para o Histórico, carimbado na competência em que fechou. Nada é
 // apagado, e metas/dashboard seguem contando essas oportunidades.
+// Regra do diretor (01/12/26): só sai o que está com status Boletado. A boletar e
+// perdidas continuam em aberto no fluxo.
 function alvoDaVirada(){
-  return OPPS_ALL.filter(r=>!arquivada(r)&&(isB(r)||isPerdida(r)));
+  return OPPS_ALL.filter(r=>!arquivada(r)&&isBol(r));
 }
 // ══ FOTO DO MÊS ══
 // Na virada, o que o mês produziu fica gravado no Histórico: reuniões marcadas (o
@@ -11302,8 +11304,8 @@ async function viradaDeMesInterna(){
   alvo.forEach(r=>{const c=competenciaDe(r);porComp[c]=(porComp[c]||0)+1});
   const resumoComp=Object.keys(porComp).sort().map(c=>'  · '+mesExtenso(c)+': '+porComp[c]).join('\n');
   if(!confirm('VIRADA DE MÊS\n\n'
-    +bol.length+' boletada'+(bol.length!==1?'s':'')+' — '+(fmt(vol)||'R$0')+'\n'
-    +perd.length+' perdida'+(perd.length!==1?'s':'')+'\n\n'
+    +bol.length+' com status Boletado — '+(fmt(vol)||'R$0')+'\n'
+    +'(A boletar e perdidas continuam em aberto.)\n\n'
     +'Competências:\n'+resumoComp+'\n\n'
     +'Elas saem do Guia do dia e da Daily e passam para o Histórico.\n'
     +'Nada é apagado: metas, ranking e dashboard seguem contando.\n\nConfirmar?'))return;
