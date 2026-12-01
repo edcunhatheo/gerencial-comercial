@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261129-1700';
+const APP_VERSION='20261201-1000';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -3427,7 +3427,8 @@ function atPessoas(caixa){
 }
 let _apArea='';
 function atApura(nome,de,ate){
-  let rows=fuBase().filter(r=>!arquivada(r));
+  // arquivada entra: a virada de mês tira o card do fluxo, não apaga a reunião que ele teve
+  let rows=fuBase();
   if(atArea())rows=rows.filter(r=>r.area===atArea());
   const todasDaArea=rows;
   // Atividade é de quem REGISTRA: o clique do Luan num card de Saúde é dele,
@@ -4125,7 +4126,7 @@ function dsMarcadas(area,de,ate){
   }finally{window._atArea=ant}
   const card=x=>cardDaMarcada(x)||Object.assign({},x.r,{reuniao_data:x.e.iso});
   // aconteceram: TODA reunião registrada da área no período, seja quem for que marcou
-  const rowsA=fuBase().filter(r=>!arquivada(r)&&(!area||r.area===area));
+  const rowsA=fuBase().filter(r=>!area||r.area===area);
   const acont=rowsA.filter(r=>!!aconteceuNoPeriodo(r,de,ate));
   return{mar:mar.map(card),mac:acont};
 }
@@ -11105,8 +11106,10 @@ function renderHistorico(c=document.getElementById('main-content')){
          aprov===null?'var(--border)':aprov>=60?'var(--green)':aprov>=35?'var(--amber)':'var(--red)','')
     +kpi('Arquivadas',h.rows.length,comp==='tudo'?'em todas as competências':'na competência de '+mesExtenso(comp),'var(--wine)',"abrirHistArea('','tudo')")
     +'</div>'
-    +'<div class="section-label">Por área <span style="text-transform:none;font-weight:400;letter-spacing:0;color:var(--muted-l)">— clique numa linha para ver as oportunidades</span></div>'
+    +'<div id="hs-foto"></div>'
+    +'<div class="section-label">Arquivadas por área <span style="text-transform:none;font-weight:400;letter-spacing:0;color:var(--muted-l)">— clique numa linha para ver as oportunidades</span></div>'
     +(areasHtml?'<div class="hs-areas">'+areasHtml+'</div>':'<div class="hs-vazio">Nada nesta competência.</div>');
+  hsFotoPinta(comp);
 }
 
 const HIST_TIPO={
@@ -11170,9 +11173,129 @@ function abrirHistArea(ak,tipo){
 function alvoDaVirada(){
   return OPPS_ALL.filter(r=>!arquivada(r)&&(isB(r)||isPerdida(r)));
 }
+// ══ FOTO DO MÊS ══
+// Na virada, o que o mês produziu fica gravado no Histórico: reuniões marcadas (o
+// clique em Marcou + as incluídas à mão), reuniões realizadas (registradas) e boletas.
+// Uma linha em metas por competência (mes 0001-01 para não entrar no carregamento do dia).
+const AREA_FOTO='fech_mes', MES_FOTO='0001-01';
+const fimDoMes=comp=>localISO(new Date(+comp.slice(0,4),+comp.slice(5,7),0));
+const compAnterior=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return localISO(d).slice(0,7)};
+function fotoDoMes(comp){
+  const de=comp+'-01',ate=fimDoMes(comp);
+  const antA=window._atArea,antE=window._apEmp;
+  const mar=[],mac=[],bol=[];
+  const ajs=ajustesAtiv();
+  const empAj=id=>{const a=ajs.find(x=>x.id===id);return (a&&a.campos[5])||''};
+  try{
+    window._apEmp='';
+    Object.keys(AREAS).forEach(ak=>{
+      window._atArea=ak;
+      atPessoas('ops').forEach(p=>{
+        atApura(p,de,ate).mar.forEach(x=>mar.push({id:String(x.r.id),cli:x.r.cliente||'',area:x.r.area||ak,
+          emp:x.e.aj?empAj(x.e.aj):empresaDe(x.r),iso:x.e.iso,quem:x.e.quem||p,mao:!!x.e.aj}));
+      });
+    });
+  }finally{window._atArea=antA;window._apEmp=antE}
+  fuBase().forEach(r=>{
+    const a=aconteceuNoPeriodo(r,de,ate);
+    if(a)mac.push({id:String(r.id),cli:r.cliente||'',area:r.area,emp:empresaDe(r),iso:a.iso,ops:opsDaReuniao(r,a.i)||''});
+    if(isBol(r)&&dsDentro(dsDataBol(r),de,ate))
+      bol.push({id:String(r.id),cli:r.cliente||'',area:r.area,emp:empresaDe(r),assessor:r.assessor||'',prod:r.produto||'',valor:r.atual||0,data:dsDataBol(r)});
+  });
+  return {comp,em:new Date().toISOString(),por:(USER&&USER.nome)||'',mar,mac,bol};
+}
+// a foto olha as duas empresas, seja qual for o recorte na tela
+async function salvaFotoDoMes(comp){
+  const antEmp=window._emp;
+  window._emp='';aplicaEmpresa();
+  let foto;
+  try{foto=fotoDoMes(comp)}finally{window._emp=antEmp;aplicaEmpresa()}
+  await db('DELETE','metas','','area=eq.'+AREA_FOTO+'&assessor=eq.'+comp);
+  await db('POST','metas',[{mes:MES_FOTO,assessor:comp,area:AREA_FOTO,produto:JSON.stringify(foto),meta_valor:1}]);
+  (window._fotos=window._fotos||{})[comp]=foto;
+  return foto;
+}
+async function lerFotoDoMes(comp){
+  window._fotos=window._fotos||{};
+  if(window._fotos[comp]!==undefined)return window._fotos[comp];
+  let f=null;
+  try{const r=await db('GET','metas','','area=eq.'+AREA_FOTO+'&assessor=eq.'+comp+'&order=created_at.desc&limit=1');
+    f=r&&r[0]?JSON.parse(r[0].produto||'null'):null}catch(e){f=null}
+  window._fotos[comp]=f;return f;
+}
+// o que este usuário pode ver da foto: o recorte de empresa e, fora o diretor, as áreas dele
+function fotoFiltra(lista){
+  const e=empAtual();
+  return (lista||[]).filter(x=>(!e||!x.emp||x.emp===e)&&(mandaNaArea()||(USER.areas||[]).includes(x.area)));
+}
+async function hsFotoPinta(comp){
+  const box=document.getElementById('hs-foto');if(!box)return;
+  if(comp==='tudo'){box.innerHTML='';return}
+  let foto=await lerFotoDoMes(comp),aoVivo=false;
+  if(!foto){foto=fotoDoMes(comp);aoVivo=true}
+  window._fotoTela=foto;
+  const mar=fotoFiltra(foto.mar),mac=fotoFiltra(foto.mac),bol=fotoFiltra(foto.bol);
+  const vb=bol.reduce((s,x)=>s+(x.valor||0),0);
+  // antes de novembro/26 não existia o clique em Marcou: a taxa não faz sentido
+  const taxa=mar.length&&mac.length<=mar.length?Math.round(mac.length/mar.length*100):null;
+  const kpi=(k,v,sub,cor,tipo)=>'<div class="hs-kpi clic" style="--kc:'+cor+'" onclick="hsFotoLista(\''+tipo+'\')"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="s">'+sub+'</div></div>';
+  // por sales ops
+  const ops=new Map();
+  mar.forEach(x=>{const k=x.quem||'—';const o=ops.get(k)||{m:0,a:0};o.m++;ops.set(k,o)});
+  mac.forEach(x=>{const k=x.ops||'sem sales ops';const o=ops.get(k)||{m:0,a:0};o.a++;ops.set(k,o)});
+  const linhasOps=[...ops.entries()].sort((a,b)=>b[1].m-a[1].m||b[1].a-a[1].a).map(([n,o])=>
+    '<tr><td style="padding:6px 10px;font-weight:600">'+eqEsc(n)+'</td><td class="r">'+o.m+'</td><td class="r">'+o.a+'</td></tr>').join('');
+  const porArea=Object.keys(AREAS).map(ak=>{const m=mar.filter(x=>x.area===ak).length,a=mac.filter(x=>x.area===ak).length,b=bol.filter(x=>x.area===ak);
+    return (m||a||b.length)?'<tr><td style="padding:6px 10px;font-weight:600">'+AREAS[ak].name+'</td><td class="r">'+m+'</td><td class="r">'+a+'</td><td class="r">'+b.length+'</td><td class="r">'+(fmt(b.reduce((s,x)=>s+(x.valor||0),0))||'—')+'</td></tr>':''}).join('');
+  const th='style="text-align:right;padding:6px 10px;font-size:10px;color:var(--muted);text-transform:uppercase"';
+  box.innerHTML='<div class="section-label">Reuniões e boletas de '+mesExtenso(comp)
+      +' <span style="text-transform:none;font-weight:400;letter-spacing:0;color:var(--muted-l)">— '
+      +(aoVivo?'calculado agora (este mês ainda não tem foto salva)':'foto salva em '+new Date(foto.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+(foto.por?' por '+eqEsc(foto.por):''))
+      +(USER.perfil==='diretor'?' · <a href="#" onclick="event.preventDefault();hsFotoSalvar(\''+comp+'\')">'+(aoVivo?'salvar foto':'atualizar foto')+'</a>':'')+'</span></div>'
+    +'<div class="hs-kpis">'
+      +kpi('Reuniões marcadas',mar.length,mar.filter(x=>x.mao).length?mar.filter(x=>x.mao).length+' incluídas à mão':'clique em Marcou dos sales ops','var(--blue)','mar')
+      +kpi('Reuniões realizadas',mac.length,taxa===null?'registradas no card':taxa+'% das marcadas','var(--green)','mac')
+      +kpi('Boletas',bol.length,fmt(vb)||'R$0','var(--wine)','bol')
+    +'</div>'
+    +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:18px">'
+      +'<div style="flex:1 1 320px;background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden"><table style="width:100%;border-collapse:collapse;font-size:12.5px">'
+        +'<thead><tr><th style="text-align:left;padding:6px 10px;font-size:10px;color:var(--muted);text-transform:uppercase">Sales ops</th><th '+th+'>Marcadas</th><th '+th+'>Realizadas</th></tr></thead><tbody>'+(linhasOps||'<tr><td style="padding:8px 10px;color:var(--muted)">—</td></tr>')+'</tbody></table></div>'
+      +'<div style="flex:1 1 420px;background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden"><table style="width:100%;border-collapse:collapse;font-size:12.5px">'
+        +'<thead><tr><th style="text-align:left;padding:6px 10px;font-size:10px;color:var(--muted);text-transform:uppercase">Área</th><th '+th+'>Marcadas</th><th '+th+'>Realizadas</th><th '+th+'>Boletas</th><th '+th+'>Volume</th></tr></thead><tbody>'+(porArea||'<tr><td style="padding:8px 10px;color:var(--muted)">—</td></tr>')+'</tbody></table></div>'
+    +'</div>';
+}
+async function hsFotoSalvar(comp){
+  try{await salvaFotoDoMes(comp);showToast('Foto de '+mesExtenso(comp)+' salva no Histórico',true);hsFotoPinta(comp)}
+  catch(e){showToast('Não consegui salvar a foto: '+e.message)}
+}
+function hsFotoLista(tipo){
+  const f=window._fotoTela;if(!f)return;
+  const T={mar:['Reuniões marcadas','Marcada em','Sales ops'],mac:['Reuniões realizadas','Realizada em','Sales ops'],bol:['Boletas','Boletada em','Assessor']}[tipo];
+  const lista=fotoFiltra(f[tipo]).slice().sort((a,b)=>String(a.iso||a.data).localeCompare(String(b.iso||b.data)));
+  const dt=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—';
+  const abre=x=>/^aj:/.test(x.id)?'':' style="font-weight:700;cursor:pointer" onclick="closeModal(\'area\');openEdit(\''+x.id+'\')" title="Abrir oportunidade"';
+  document.getElementById('ba-title').innerHTML=T[0]+' <span style="font-size:11px;font-weight:600;color:var(--muted)">· '+mesExtenso(f.comp)+' · '+lista.length+'</span>';
+  document.getElementById('ba-body').innerHTML='<div style="overflow-x:auto"><table class="ba-tbl"><thead><tr><th>Cliente</th><th>Área</th><th>Empresa</th><th>'+T[1]+'</th><th>'+T[2]+'</th>'+(tipo==='bol'?'<th class="r">Volume</th>':'')+'</tr></thead><tbody>'
+    +lista.map(x=>'<tr><td'+(abre(x)||' style="font-weight:700"')+'>'+eqEsc(x.cli)+(x.mao?' <span style="font-size:10px;color:var(--muted)">(à mão)</span>':'')+'</td>'
+      +'<td>'+((AREAS[x.area]||{}).name||x.area||'—')+'</td><td>'+(x.emp?empNome(x.emp):'—')+'</td>'
+      +'<td class="fn-ev">'+dt(x.iso||x.data)+'</td><td style="color:var(--muted)">'+eqEsc(tipo==='mar'?x.quem:tipo==='mac'?x.ops:x.assessor)+'</td>'
+      +(tipo==='bol'?'<td class="r val">'+(fmt(x.valor)||'—')+'</td>':'')+'</tr>').join('')
+    +'</tbody></table></div>';
+  document.getElementById('modal-area').style.display='flex';
+}
 async function viradaDeMes(){
+  // a virada do diretor vale para as duas empresas, seja qual for o recorte na tela
+  const antEmp=window._emp;
+  if(USER.perfil==='diretor'&&window._emp){window._emp='';aplicaEmpresa()}
+  try{await viradaDeMesInterna()}finally{if(window._emp!==antEmp){window._emp=antEmp;aplicaEmpresa();renderCurView()}}
+}
+async function viradaDeMesInterna(){
+  // primeiro guarda a foto do mês que fecha: marcadas, realizadas e boletas
+  const compF=compAnterior();
+  try{if(!(await lerFotoDoMes(compF)))await salvaFotoDoMes(compF)}
+  catch(e){if(!confirm('Não consegui salvar a foto de '+mesExtenso(compF)+' ('+e.message+').\nSeguir com a virada mesmo assim?'))return}
   const alvo=alvoDaVirada();
-  if(!alvo.length){showToast('Nada para arquivar — nenhuma boletada ou perdida no fluxo');return;}
+  if(!alvo.length){showToast('Foto de '+mesExtenso(compF)+' salva · nada para arquivar no fluxo',true);return;}
   const bol=alvo.filter(isB), perd=alvo.filter(isPerdida);
   const vol=bol.reduce((a,r)=>a+(r.atual||0),0);
   const porComp={};
