@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261201-1230';
+const APP_VERSION='20261201-1400';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -14800,17 +14800,27 @@ function invUpload(input){
       if(!raw.length)throw new Error('planilha vazia');
       const cab=raw[0].map(x=>norm(String(x||'')));
       const acha=re=>cab.findIndex(c=>re.test(c));
-      const iConta=acha(/^conta/), iAss=acha(/assessor/), iCod=acha(/sinacor|^cod/),
+      const iConta=acha(/^conta/), iAss=acha(/assessor|^aai$|^ai$/), iCod=acha(/sinacor|^cod/),
             iCli=acha(/nome cliente|^cliente/), iFone=acha(/telefone|fone|celular/), iJa=acha(/ja possui/);
-      if(iCli<0||iAss<0)throw new Error('não achei as colunas "Assessor" e "Nome Cliente"');
+      if(iCli<0||iAss<0)throw new Error('não achei as colunas "Assessor" (ou "AAI") e "Cliente"');
       const cols=INV_PROD.map(P=>cab.findIndex(c=>/falar/.test(c)&&P.re.test(c)));
+      // o que o cliente JÁ TEM: parcela de consórcio e prêmio de seguro (planilha de clientes).
+      // Com valor, a célula mostra o valor no lugar do check.
+      const iVCons=cab.findIndex(c=>!/falar/.test(c)&&/consorcio/.test(c)),
+            iVSeg=cab.findIndex(c=>!/falar/.test(c)&&/seguro/.test(c));
+      const valor=v=>{if(typeof v==='number')return v>0?v:0;
+        let s=String(v||'').replace(/[^\d,.-]/g,'');if(!/\d/.test(s))return 0;
+        if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=parseFloat(s);return n>0?n:0};
       const linhas=[],vistos={};
       raw.slice(1).forEach(r=>{
         const cli=String(r[iCli]||'').trim();if(!cli)return;
         const conta=String(iConta>=0?r[iConta]||'':'').trim()||('c'+linhas.length);
         if(vistos[conta])return;vistos[conta]=1;
-        linhas.push([conta,String(r[iAss]||'').trim(),String(iCod>=0?r[iCod]||'':'').trim(),
-          cli,String(iFone>=0?r[iFone]||'':'').trim(),String(iJa>=0?r[iJa]||'':'').trim()]);
+        const l=[conta,String(r[iAss]||'').trim(),String(iCod>=0?r[iCod]||'':'').trim(),
+          cli,String(iFone>=0?r[iFone]||'':'').trim(),String(iJa>=0?r[iJa]||'':'').trim()];
+        const vc=iVCons>=0?valor(r[iVCons]):0,vs=iVSeg>=0?valor(r[iVSeg]):0;
+        if(vc||vs){l[6]=0;l[7]=0;l[8]={};if(vc)l[8].cons=Math.round(vc*100)/100;if(vs)l[8].seg=Math.round(vs*100)/100}
+        linhas.push(l);
       });
       // quem foi incluído na mão não pode morrer numa troca de planilha:
       // a planilha vem do sistema e nunca vai trazer esses de volta
@@ -15455,6 +15465,11 @@ function renderInvestor(c){
         +'<td class="inv-mut">'+(l[4]||'—')+'</td>'
         +INV_PROD.map(P=>{
           const marcado=!!M[invChave(l[0],P.k)];
+          // o cliente já tem esse produto: no lugar do check, o valor que ele tem
+          const tem=l[8]&&l[8][P.k];
+          if(tem)return '<td class="inv-ck"><span class="inv-ja seu" title="O cliente já tem '+P.rot
+            +(P.k==='cons'?' — parcela do consórcio':' — prêmio anual do seguro')+': R$ '+Number(tem).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'">R$ '+Math.round(tem).toLocaleString('pt-BR')
+            +'<span style="font-weight:400;opacity:.75">'+(P.k==='cons'?'/mês':'/ano')+'</span></span></td>';
           if(invNoFunil(ix,l[3],P.area))
             return '<td class="inv-ck"><span class="inv-ja'+(marcado?' seu':'')+'" title="'
               +(marcado?'Você marcou e já virou oportunidade em '+P.rot:'Já existe oportunidade deste cliente em '+P.rot)
