@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261201-1530';
+const APP_VERSION='20261202-0900';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -14718,6 +14718,27 @@ function invLer(k,padrao){try{const v=localStorage.getItem(k);return v?JSON.pars
 function invGrava(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}
   catch(e){showToast('O navegador não deixou guardar — a carteira é grande demais para ele');return false}}
 const invCarteira=()=>invLer(INV_CART,null);
+// ══ CARTEIRA COMPARTILHADA ══ a planilha subida fica no banco (metas inv_cart, mes 0001-01,
+// fora do carregamento do dia); cada navegador guarda uma cópia e troca quando a do banco é mais nova.
+const AREA_CART='inv_cart';
+async function invCartSalvaBanco(cart){
+  if(!cart)return;
+  await db('DELETE','metas','','area=eq.'+AREA_CART);
+  await db('POST','metas',[{mes:'0001-01',assessor:String(cart.arquivo||'carteira').slice(0,120),area:AREA_CART,produto:JSON.stringify(cart),meta_valor:1}]);
+}
+async function invCartSincroniza(forcar){
+  if(window.__invCartSync&&!forcar)return;window.__invCartSync=1;
+  try{
+    const r=await db('GET','metas','','area=eq.'+AREA_CART+'&order=created_at.desc&limit=1');
+    const doBanco=r&&r[0]?JSON.parse(r[0].produto||'null'):null;
+    const local=invCarteira();
+    if(doBanco&&doBanco.linhas&&(!local||String(doBanco.quando||'')>String(local.quando||''))){
+      if(invGrava(INV_CART,doBanco)&&curView==='d-investor')renderInvestor();
+    }else if(local&&!doBanco&&USER&&USER.perfil==='diretor'){
+      await invCartSalvaBanco(local);   // carteira que só existia neste navegador sobe para todos
+    }
+  }catch(e){console.warn('carteira do banco',e)}
+}
 const invMarcas=()=>invLer(INV_MARK,{});
 // ══ O QUE JÁ FOI VARRIDO MORA NO BANCO ══
 // Varrer a carteira de um assessor é trabalho de uma hora. Guardar isso no
@@ -14862,7 +14883,9 @@ function invUpload(input){
         manuais.push(l);linhas.push(l);
       });
       const faltam=INV_PROD.filter((P,i)=>cols[i]<0).map(P=>P.rot);
-      if(!invGrava(INV_CART,{quando:new Date().toISOString(),arquivo:file.name,linhas}))return;
+      const nova={quando:new Date().toISOString(),arquivo:file.name,linhas};
+      if(!invGrava(INV_CART,nova))return;
+      invCartSalvaBanco(nova).catch(e=>showToast('A carteira ficou só neste navegador — não consegui salvar no sistema: '+e.message));
       try{localStorage.removeItem(INV_MAN)}catch(e){}
       showToast(linhas.length+' clientes na carteira'
         +(manuais.length?' · '+manuais.length+' incluído'+(manuais.length>1?'s':'')+' na mão preservado'+(manuais.length>1?'s':''):'')
@@ -15059,7 +15082,7 @@ function invAddAss(){
   }
   // assessor sem cliente ainda: entra como linha-âncora invisível
   cart.linhas.push(['__ass_'+Date.now(),nome,'','','', '',1,1]);
-  invGrava(INV_CART,cart);
+  cart.quando=new Date().toISOString();invGrava(INV_CART,cart);invCartSalvaBanco(cart).catch(()=>{});
   if(invEstaFora(nome))invVoltaAss(nome);
   window._invAss=nome;renderInvestor();
   showToast(nome+' incluído — agora inclua os clientes dele',true);
@@ -15076,7 +15099,7 @@ function invAddCliente(){
     showToast(nome+' já está na carteira de '+ass);return;
   }
   cart.linhas.push([conta,ass,'',nome,fone,'',1]);
-  invGrava(INV_CART,cart);
+  cart.quando=new Date().toISOString();invGrava(INV_CART,cart);invCartSalvaBanco(cart).catch(()=>{});
   window._invBusca='';renderInvestor();
   showToast(nome+' incluído na carteira de '+ass,true);
   setTimeout(()=>{const e=document.getElementById('inv-nc-nome');if(e)e.focus()},120);
@@ -15339,6 +15362,7 @@ async function invCopiarPrint(){
 // ── A TELA ──
 function renderInvestor(c){
   c=c||document.getElementById('main-content');
+  invCartSincroniza();   // traz a carteira do sistema se a deste navegador for mais velha (ou não existir)
   const cart=invCarteira();
   const topo='<div class="inv-hd"><div><h2 class="mc-tit">Investor — varredura da carteira</h2>'
     +'<div class="mc-sub">'+(cart?(cart.linhas.filter(l=>!invAncora(l)).length.toLocaleString('pt-BR')
