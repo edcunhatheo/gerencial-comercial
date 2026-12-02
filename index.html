@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261202-1000';
+const APP_VERSION='20261202-1100';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -15348,6 +15348,69 @@ async function semBaixarPrint(){
     showToast('Print da semana salvo',true);
   }catch(e){showToast('Erro ao gerar a imagem: '+e.message)}
 }
+// ── PRINT DAS GERADAS DE UM ASSESSOR ── o que a varredura (desta rodada) pôs no funil
+// com ele, cliente a cliente, com o status de hoje — para mandar ao assessor ou ao grupo.
+function invGeradasDoAss(nome){
+  const k=invKey(nome);
+  return ((OPPS_ALL&&OPPS_ALL.length?OPPS_ALL:OPPS)||[])
+    .filter(r=>veioDoInvestor(r)&&invNaRodada(r)&&r.assessor&&invKey(r.assessor)===k);
+}
+function invAssRelatorioHtml(nome){
+  const rows=invGeradasDoAss(nome);
+  const st=r=>isBol(r)?'Boletado':isABoletar(r)?'A Boletar':isPerdida(r)?'Perdido':(r.sc||'—');
+  const ordA=Object.fromEntries(INV_PROD.map((P,i)=>[P.area,i]));
+  const ord=rows.slice().sort((a,b)=>((ordA[a.area]??9)-(ordA[b.area]??9))||String(a.cliente||'').localeCompare(String(b.cliente||'')));
+  const hoje=new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'});
+  const card=(rot,n,sub)=>'<div class="rl-c"><div class="rl-c-r">'+rot+'</div><div class="rl-c-n">'+n+'</div><div class="rl-c-s">'+sub+'</div></div>';
+  const porArea=INV_PROD.map(P=>[P,rows.filter(r=>r.area===P.area).length]);
+  const outras=rows.filter(r=>!INV_PROD.some(P=>P.area===r.area)).length;
+  // "adiante" = já passou de Ligar/Agendar: reunião marcada, R2, confirmar, topou, boleta
+  const reun=rows.filter(r=>isB(r)||(!isPerdida(r)&&!['','ligar cliente','ligar cliente c ai','agendar reuniao','nao se aplica'].includes(norm(r.sc||'')))).length;
+  const rod=invRodada();
+  return '<div class="rl">'
+    +'<div class="rl-h"><div><div class="rl-t1">The Investor — '+eqEsc(nome)+'</div>'
+      +'<div class="rl-t2">'+hoje+(rod?' · rodada desde '+rod.split('-').reverse().join('/'):'')+'</div></div>'
+      +'<div class="rl-big"><span>'+rows.length+'</span>'+(rows.length===1?'oportunidade gerada':'oportunidades geradas')+'</div></div>'
+    +'<div class="rl-cards">'+porArea.map(([P,n])=>card(P.rot,n,rows.length?Math.round(n/rows.length*100)+'% do total':'—')).join('')
+      +(outras?card('Outras áreas',outras,''):'')+'</div>'
+    +'<div class="rl-sec">Clientes que viraram oportunidade · '+reun+' já em reunião ou adiante</div>'
+    +'<table class="rl-tb" style="color:#1C1B1A"><thead><tr><th>Cliente</th><th>Área</th><th>Gerada em</th><th>Status hoje</th></tr></thead><tbody>'
+    +(ord.length?ord.map(r=>'<tr><td class="rl-nm" style="color:#1C1B1A">'+eqEsc(r.cliente||'—')+'</td>'
+        +'<td style="color:#4A4643">'+((AREAS[r.area]||{}).name||r.area||'—')+'</td>'
+        +'<td style="color:#4A4643">'+(r.created_at?new Date(r.created_at).toLocaleDateString('pt-BR'):'—')+'</td>'
+        +'<td style="color:#1C1B1A;font-weight:600">'+eqEsc(st(r))+'</td></tr>').join('')
+      :'<tr><td colspan="4" class="rl-vz">Nenhuma oportunidade gerada com '+eqEsc(nome)+' nesta rodada</td></tr>')
+    +'</tbody></table>'
+    +'<div class="rl-pe">Gerado pelo Gerencial Comercial · '+(USER&&USER.nome||'')+'</div>'
+    +'</div>';
+}
+async function invAssCanvas(nome){
+  if(typeof html2canvas==='undefined'){showToast('Recurso de imagem ainda carregando — tente de novo');return null}
+  const palco=document.createElement('div');
+  palco.style.cssText='position:absolute;left:-99999px;top:0;width:1040px;background:#FFFFFF';
+  palco.innerHTML=invAssRelatorioHtml(nome);
+  document.body.appendChild(palco);
+  try{return await html2canvas(palco.firstChild,{scale:2,backgroundColor:'#FFFFFF',useCORS:true})}
+  catch(e){showToast('Erro ao gerar a imagem: '+e.message);return null}
+  finally{palco.remove()}
+}
+async function invAssPrint(nome){
+  nome=nome||invAss();if(!nome)return;
+  const c=await invAssCanvas(nome);if(!c)return;
+  const a=document.createElement('a');
+  a.download='the-investor-'+norm(nome).replace(/\W+/g,'-')+'-'+localISO(new Date())+'.png';
+  a.href=c.toDataURL('image/png');a.click();
+  showToast('Print de '+nome+' salvo nos seus downloads',true);
+}
+async function invAssCopiar(nome){
+  nome=nome||invAss();if(!nome)return;
+  const c=await invAssCanvas(nome);if(!c)return;
+  try{
+    const blob=await new Promise(res=>c.toBlob(res,'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+    showToast('Print de '+nome+' copiado — cole com Ctrl+V',true);
+  }catch(e){invAssPrint(nome)}
+}
 async function invCanvas(){
   if(typeof html2canvas==='undefined'){showToast('Recurso de imagem ainda carregando — tente de novo');return null}
   if(!invCarteira()){showToast('Suba a carteira primeiro');return null}
@@ -15519,6 +15582,11 @@ function renderInvestor(c){
       +'<b>Fiz o Investor com '+a+'</b></label>'
       +'<span class="inv-mut">'+(fe?'Assessor fechado. Desmarque se precisar voltar nele.'
         :'Marque quando terminar a conversa — ele pergunta se quer gerar o que você marcou.')+'</span>'
+      +(()=>{const n=invGeradasDoAss(a).length;const q=String(a).replace(/\\/g,'').replace(/'/g,"\\'");
+        return '<span style="display:flex;gap:6px;margin-left:auto;align-items:center">'
+          +'<span class="inv-mut" style="font-size:11px">'+n+' gerada'+(n===1?'':'s')+'</span>'
+          +'<button class="btn sm wine" onclick="invAssPrint(\''+q+'\')" title="Baixar a imagem com as oportunidades geradas com '+eqEsc(a)+'">Print das geradas</button>'
+          +'<button class="btn sm" onclick="invAssCopiar(\''+q+'\')" title="Copiar a imagem para colar no WhatsApp">Copiar</button></span>'})()
       +'</div>'
       +'<div class="inv-busca"><input class="filter-inp" type="text" placeholder="Procurar cliente ou conta…" '
       +'value="'+String(window._invBusca||'').replace(/"/g,'&quot;')+'" oninput="invBuscaDeb(this.value)" style="flex:1">'
