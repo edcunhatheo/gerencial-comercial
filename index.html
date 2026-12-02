@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261202-0900';
+const APP_VERSION='20261202-1000';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -14826,17 +14826,32 @@ function invSetAss(n){window._invAss=n||'';window._invBusca='';renderInvestor()}
 // guarda o STATUS do card (o que está no fluxo manda sobre o arquivado), para a
 // coluna mostrar onde o cliente está: "Agendar Reunião", "Boletado"…
 function invIndiceFunil(){
-  const ix={};
+  const ix={},cr={};
   (OPPS_ALL&&OPPS_ALL.length?OPPS_ALL:OPPS).forEach(r=>{
     const k=norm(r.cliente||'')+'|'+r.area,ja=ix[k];
+    const c=Date.parse(r.created_at||'')||0;if(c>(cr[k]||0))cr[k]=c;   // o card mais novo do cliente
     if(ja&&!ja.arq&&arquivada(r))return;
     if(ja&&ja.arq===arquivada(r)&&String(ja.em)>=String(r.updated_at||''))return;
     const st=isBol(r)?'Boletado':isABoletar(r)?'A Boletar':isPerdida(r)?'Perdido':(r.sc||'Sem status');
     ix[k]={st,id:r.id,arq:arquivada(r),em:r.updated_at||''};
   });
+  Object.keys(ix).forEach(k=>{ix[k].cr=cr[k]||0});
   return ix;
 }
 const invStatus=(ix,cliente,area)=>ix[norm(cliente||'')+'|'+area]||null;
+// marca 1 = check normal (só gera se o cliente não tem card na área);
+// marca >1 = REMARCAR (a hora do clique): gera um card novo mesmo já existindo um,
+// e deixa de estar pendente assim que existir card criado depois do clique.
+function invPendenteMarca(mv,fu){
+  if(!mv)return false;
+  if(!fu)return true;
+  return mv>1&&fu.cr<mv;
+}
+function invRemarca(conta,k){
+  const M=invMarcas(),ch=invChave(conta,k);
+  if(M[ch]>1)delete M[ch];else M[ch]=Date.now();
+  invGrava(INV_MARK,M);renderInvestor();
+}
 const invNoFunil=(ix,cliente,area)=>!!ix[norm(cliente||'')+'|'+area];
 
 // ── ler a planilha: acha as colunas pelo nome do cabeçalho ──
@@ -14939,7 +14954,7 @@ function invPintaTopo(){
     Object.keys(M).forEach(ch=>{
       const [conta,kk]=ch.split('|');if(kk!==P.k)return;
       const l=porConta[conta];if(!l)return;
-      if(!invNoFunil(ix,l[3],P.area))nov++;
+      if(invPendenteMarca(M[ch],invStatus(ix,l[3],P.area)))nov++;
     });
     const el=document.getElementById('inv-n-'+P.k);if(el)el.textContent=nov;
   });
@@ -14956,17 +14971,18 @@ function invPendentesDoAss(nome){
   cart.linhas.forEach(l=>{
     if(invKey(l[1])!==invKey(ass))return;
     INV_PROD.forEach(P=>{
-      if(!M[invChave(l[0],P.k)])return;
-      if(invNoFunil(ix,l[3],P.area))return;
-      out.push({l,P});
+      const fu=invStatus(ix,l[3],P.area);
+      if(!invPendenteMarca(M[invChave(l[0],P.k)],fu))return;
+      out.push({l,P,fu});
     });
   });
   return out;
 }
 
 // ── GERAR: o rascunho vira funil ──
-function invNovaOpp(l,P,ds){
-  const det=[l[0]?'Conta '+l[0]:'',l[2]?'Sinacor '+l[2]:'',l[4]?'Tel '+l[4]:''].filter(Boolean).join(' · ');
+function invNovaOpp(l,P,ds,fu){
+  const det=[l[0]&&!/^c\d+$/.test(l[0])?'Conta '+l[0]:'',l[2]?'Sinacor '+l[2]:'',l[4]?'Tel '+l[4]:'',
+    fu?'Remarcada na varredura — o cliente já tinha card nesta área ('+fu.st+')':''].filter(Boolean).join(' · ');
   return {area:P.area,assessor:l[1]||'',cliente:l[3]||'',
     produto:(PRODUTOS_PADRAO[P.area]||[''])[0]||'',
     pipe:0,atual:0,
@@ -14989,7 +15005,7 @@ async function invGerar(nome,fechar){
   if(b){b.disabled=true;b.innerHTML='<span class="spinner"></span>'}
   const now=new Date();
   const ds=now.toLocaleDateString('pt-BR')+' '+now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-  const novas=pend.map(x=>invNovaOpp(x.l,x.P,ds));
+  const novas=pend.map(x=>invNovaOpp(x.l,x.P,ds,x.fu));
   let ok=0;
   try{
     for(let i=0;i<novas.length;i+=50){await db('POST','oportunidades',novas.slice(i,i+50));ok+=novas.slice(i,i+50).length}
@@ -15132,8 +15148,7 @@ function invConta(P,ass){
   cart.linhas.forEach(l=>{
     if(invAncora(l)||invEstaFora(l[1]))return;
     if(so&&invKey(l[1])!==so)return;
-    if(!M[invChave(l[0],P.k)])return;
-    if(invNoFunil(ix,l[3],P.area))return;
+    if(!invPendenteMarca(M[invChave(l[0],P.k)],invStatus(ix,l[3],P.area)))return;
     out.pendL.push({cliente:l[3],assessor:l[1],fone:l[4]||''});
   });
   // no funil: o que a varredura já criou
@@ -15525,16 +15540,23 @@ function renderInvestor(c){
           // o cliente já tem esse produto: no lugar do check, o valor que ele tem
           const tem=l[8]&&l[8][P.k];
           const fu=invStatus(ix,l[3],P.area);
-          // o status do card, clicável: abre a oportunidade
-          const stHtml=fu?'<div style="font-size:10px;margin-top:3px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap" '
-            +'onclick="openEdit(\''+fu.id+'\')" title="Status no funil — clique para abrir o card">'+eqEsc(fu.st)+'</div>':'';
+          const ctq=String(l[0]).replace(/'/g,'');
+          // o status do card: clicar marca de novo (gera um card novo); "abrir" abre o atual
+          const remarc=fu&&invPendenteMarca(M[invChave(l[0],P.k)],fu);
+          const abrir=fu?' <a href="#" onclick="event.preventDefault();openEdit(\''+fu.id+'\')" style="font-size:9.5px;font-weight:600;color:var(--muted)" title="Abrir o card atual">abrir</a>':'';
+          const stHtml=fu?'<div style="font-size:10px;margin-top:3px;white-space:nowrap">'
+            +'<span style="font-weight:700;cursor:pointer;'+(remarc?'color:var(--wine)':'color:var(--muted)')+'" onclick="invRemarca(\''+ctq+'\',\''+P.k+'\')" '
+            +'title="'+(remarc?'Marcado de novo — vai gerar um card novo. Clique para desmarcar.':'Clique para marcar de novo e gerar um card novo')+'">'
+            +(remarc?'↻ ':'')+eqEsc(fu.st)+'</span>'+abrir+'</div>':'';
           if(tem)return '<td class="inv-ck"><span class="inv-ja seu" style="white-space:nowrap" title="O cliente já tem '+P.rot
             +(P.k==='cons'?' — parcela do consórcio':' — prêmio anual do seguro')+': R$ '+Number(tem).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'">R$ '+Math.round(tem).toLocaleString('pt-BR')
             +'<span style="font-weight:400;opacity:.75">'+(P.k==='cons'?'/mês':'/ano')+'</span></span>'+stHtml+'</td>';
           if(fu)
-            return '<td class="inv-ck"><span class="inv-ja'+(marcado?' seu':'')+'" style="cursor:pointer" onclick="openEdit(\''+fu.id+'\')" title="'
-              +(marcado?'Você marcou e já virou oportunidade em '+P.rot:'Já existe oportunidade deste cliente em '+P.rot)
-              +' — não gera de novo. Clique para abrir o card.">'+(marcado?'✓ ':'')+eqEsc(fu.st)+'</span></td>';
+            return '<td class="inv-ck"><span class="inv-ja'+(remarc||marcado?' seu':'')+'" style="cursor:pointer" onclick="invRemarca(\''+ctq+'\',\''+P.k+'\')" title="'
+              +(remarc?'Marcado de novo — vai gerar um card novo em '+P.rot+'. Clique para desmarcar.'
+                :'Já existe oportunidade deste cliente em '+P.rot+' ('+fu.st+'). Clique para marcar de novo e gerar um card novo.')
+              +'">'+(remarc?'↻ remarcar':(marcado?'✓ ':'')+eqEsc(fu.st))+'</span>'
+              +(remarc?'<div style="font-size:9.5px;color:var(--muted);margin-top:2px;white-space:nowrap">'+eqEsc(fu.st)+abrir+'</div>':'<div style="margin-top:2px">'+abrir+'</div>')+'</td>';
           return '<td class="inv-ck"><input type="checkbox" '+(marcado?'checked ':'')
             +'onchange="invToggle(\''+String(l[0]).replace(/'/g,'')+'\',\''+P.k+'\',this)"></td>';
         }).join('')
