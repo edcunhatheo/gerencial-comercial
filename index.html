@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261201-1400';
+const APP_VERSION='20261201-1530';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -12545,12 +12545,33 @@ function statusDoSistema(){
   return [...m.values()].sort((a,b)=>(b.n+b.arq)-(a.n+a.arq)||a.nome.localeCompare(b.nome));
 }
 // quantas oportunidades a varredura já gerou, por assessor
+// ══ RODADA DO INVESTOR ══ "zerar os feitos" sem apagar nada: a partir da data da
+// rodada, só conta como feito/gerado o que nasceu nela (linha invest "rodada|AAAA-MM-DD").
+function invRodada(){
+  let d='';(METAS_RAW||[]).forEach(x=>{if(x.area!==AREA_INV)return;const p=String(x.produto||'');
+    if(p.indexOf('rodada|')===0&&p.slice(7)>d)d=p.slice(7)});
+  return d;
+}
+const invNaRodada=r=>{const d=invRodada();return !d||String(r.created_at||'').slice(0,10)>=d};
+async function invNovaRodada(){
+  if(!confirm('Começar uma nova rodada do Investor?\n\nOs "Fiz o Investor" e os contadores de geradas voltam a zero. '
+    +'Nada é apagado: as oportunidades que a varredura já criou continuam no funil, e a coluna mostra o status delas.'))return;
+  const hoje=localISO(new Date());
+  try{
+    const nova={mes:MES_COLUNA,assessor:(USER&&USER.nome)||'',area:AREA_INV,produto:'rodada|'+hoje,meta_valor:1};
+    const res=await db('POST','metas',nova);
+    (METAS_RAW=METAS_RAW||[]).push(Object.assign(nova,(Array.isArray(res)&&res[0])||{id:'tmp'+Date.now()}));
+    try{localStorage.removeItem(INV_MARK)}catch(e){}
+    invLimpaCacheFeitos();try{delete window.__invG}catch(e){window.__invG=null}
+    showToast('Nova rodada do Investor a partir de '+hoje.split('-').reverse().join('/'),true);renderInvestor();
+  }catch(e){showToast('Não consegui salvar: '+e.message)}
+}
 function invGeradasPorAss(){
   const base=(OPPS_ALL&&OPPS_ALL.length?OPPS_ALL:OPPS)||[];
   const sel=base.length+'|g|'+((METAS_RAW||[]).length);   // apelido novo invalida o cache
   if(window.__invG&&window.__invG.k===sel)return window.__invG.v;
   const m={};
-  base.forEach(r=>{if(!veioDoInvestor(r)||!r.assessor)return;
+  base.forEach(r=>{if(!veioDoInvestor(r)||!r.assessor||!invNaRodada(r))return;
     const k=invKey(r.assessor);m[k]=(m[k]||0)+1});
   window.__invG={k:sel,v:m};
   return m;
@@ -14705,7 +14726,7 @@ const invMarcas=()=>invLer(INV_MARK,{});
 function invRows(tipo){
   const k=tipo+'|';
   return (METAS_RAW||[]).filter(x=>x.area===AREA_INV&&String(x.produto||'').indexOf(k)===0)
-    .map(x=>({id:x.id,nome:String(x.produto).slice(k.length)}));
+    .map(x=>({id:x.id,nome:String(x.produto).slice(k.length),em:String(x.created_at||'').slice(0,10)}));
 }
 // ── UM NOME NA CARTEIRA, OUTRO NOS CARDS ─────────────────────────────────
 // A planilha da corretora chama "WANDERLEY JR"; o time escreve "WANDERLEY"
@@ -14739,8 +14760,9 @@ function invFeitos(){
   const sel=base.length+'|'+((METAS_RAW||[]).length);
   if(window.__invF&&window.__invF.k===sel)return window.__invF.v;
   const m=new Map();
-  base.forEach(r=>{if(veioDoInvestor(r)&&r.assessor)m.set(invKey(r.assessor),r.assessor)});
-  invRows('feito').forEach(x=>m.set(invKey(x.nome),x.nome));
+  const rod=invRodada();
+  base.forEach(r=>{if(veioDoInvestor(r)&&r.assessor&&invNaRodada(r))m.set(invKey(r.assessor),r.assessor)});
+  invRows('feito').forEach(x=>{if(!rod||!x.em||x.em>=rod)m.set(invKey(x.nome),x.nome)});
   invRows('naofeito').forEach(x=>m.delete(invKey(x.nome)));   // destravado à mão manda
   const v=[...m.values()];
   window.__invF={k:sel,v};
@@ -14780,11 +14802,20 @@ function invAss(){return window._invAss||''}
 function invSetAss(n){window._invAss=n||'';window._invBusca='';renderInvestor()}
 
 // ── o que já virou oportunidade: lido do funil, não do rascunho ──
+// guarda o STATUS do card (o que está no fluxo manda sobre o arquivado), para a
+// coluna mostrar onde o cliente está: "Agendar Reunião", "Boletado"…
 function invIndiceFunil(){
   const ix={};
-  (OPPS_ALL&&OPPS_ALL.length?OPPS_ALL:OPPS).forEach(r=>{ix[norm(r.cliente||'')+'|'+r.area]=1});
+  (OPPS_ALL&&OPPS_ALL.length?OPPS_ALL:OPPS).forEach(r=>{
+    const k=norm(r.cliente||'')+'|'+r.area,ja=ix[k];
+    if(ja&&!ja.arq&&arquivada(r))return;
+    if(ja&&ja.arq===arquivada(r)&&String(ja.em)>=String(r.updated_at||''))return;
+    const st=isBol(r)?'Boletado':isABoletar(r)?'A Boletar':isPerdida(r)?'Perdido':(r.sc||'Sem status');
+    ix[k]={st,id:r.id,arq:arquivada(r),em:r.updated_at||''};
+  });
   return ix;
 }
+const invStatus=(ix,cliente,area)=>ix[norm(cliente||'')+'|'+area]||null;
 const invNoFunil=(ix,cliente,area)=>!!ix[norm(cliente||'')+'|'+area];
 
 // ── ler a planilha: acha as colunas pelo nome do cabeçalho ──
@@ -15084,7 +15115,7 @@ function invConta(P,ass){
   });
   // no funil: o que a varredura já criou
   (OPPS_ALL&&OPPS_ALL.length?OPPS_ALL:OPPS).forEach(r=>{
-    if(!veioDoInvestor(r)||r.area!==P.area)return;
+    if(!veioDoInvestor(r)||r.area!==P.area||!invNaRodada(r))return;
     if(so&&invKey(r.assessor)!==so)return;
     out.gerL.push({cliente:r.cliente,assessor:r.assessor,id:r.id,sc:r.sc});
   });
@@ -15313,8 +15344,10 @@ function renderInvestor(c){
     +'<div class="mc-sub">'+(cart?(cart.linhas.filter(l=>!invAncora(l)).length.toLocaleString('pt-BR')
       +' clientes · carteira de '+new Date(cart.quando).toLocaleDateString('pt-BR')
       +(cart.arquivo?' · '+cart.arquivo:'')):'nenhuma carteira carregada')
+    +(invRodada()?' · rodada desde '+invRodada().split('-').reverse().join('/'):'')
     +'</div></div>'
     +(cart?'<div style="display:flex;gap:6px">'
+      +(USER&&USER.perfil==='diretor'?'<button class="btn sm" onclick="invNovaRodada()" title="Zera os Fiz o Investor e os contadores de geradas, sem apagar nada">Nova rodada</button>':'')
       +'<button class="btn wine sm" onclick="invBaixarPrint()" title="Gerar a imagem com o resumo da varredura">Baixar print</button>'
       +'<button class="btn sm" onclick="invCopiarPrint()" title="Copiar a imagem para colar no WhatsApp">Copiar imagem</button>'
       +'<button class="btn sm" onclick="invTrocaCarteira()">Trocar planilha</button></div>':'')+'</div>';
@@ -15467,13 +15500,17 @@ function renderInvestor(c){
           const marcado=!!M[invChave(l[0],P.k)];
           // o cliente já tem esse produto: no lugar do check, o valor que ele tem
           const tem=l[8]&&l[8][P.k];
-          if(tem)return '<td class="inv-ck"><span class="inv-ja seu" title="O cliente já tem '+P.rot
+          const fu=invStatus(ix,l[3],P.area);
+          // o status do card, clicável: abre a oportunidade
+          const stHtml=fu?'<div style="font-size:10px;margin-top:3px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap" '
+            +'onclick="openEdit(\''+fu.id+'\')" title="Status no funil — clique para abrir o card">'+eqEsc(fu.st)+'</div>':'';
+          if(tem)return '<td class="inv-ck"><span class="inv-ja seu" style="white-space:nowrap" title="O cliente já tem '+P.rot
             +(P.k==='cons'?' — parcela do consórcio':' — prêmio anual do seguro')+': R$ '+Number(tem).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'">R$ '+Math.round(tem).toLocaleString('pt-BR')
-            +'<span style="font-weight:400;opacity:.75">'+(P.k==='cons'?'/mês':'/ano')+'</span></span></td>';
-          if(invNoFunil(ix,l[3],P.area))
-            return '<td class="inv-ck"><span class="inv-ja'+(marcado?' seu':'')+'" title="'
+            +'<span style="font-weight:400;opacity:.75">'+(P.k==='cons'?'/mês':'/ano')+'</span></span>'+stHtml+'</td>';
+          if(fu)
+            return '<td class="inv-ck"><span class="inv-ja'+(marcado?' seu':'')+'" style="cursor:pointer" onclick="openEdit(\''+fu.id+'\')" title="'
               +(marcado?'Você marcou e já virou oportunidade em '+P.rot:'Já existe oportunidade deste cliente em '+P.rot)
-              +' — não gera de novo">'+(marcado?'✓ gerada':'no funil')+'</span></td>';
+              +' — não gera de novo. Clique para abrir o card.">'+(marcado?'✓ ':'')+eqEsc(fu.st)+'</span></td>';
           return '<td class="inv-ck"><input type="checkbox" '+(marcado?'checked ':'')
             +'onchange="invToggle(\''+String(l[0]).replace(/'/g,'')+'\',\''+P.k+'\',this)"></td>';
         }).join('')
