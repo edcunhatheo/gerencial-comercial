@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261203-1330';
+const APP_VERSION='20261203-1430';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -11227,9 +11227,12 @@ function fotoDoMes(comp){
   const empAj=id=>{const a=ajs.find(x=>x.id===id);return (a&&a.campos[5])||''};
   try{
     window._apEmp='';
+    // todo sales ops, em toda área: a marcação é de quem clicou, mesmo que o card
+    // tenha mudado de área depois (ex.: coluna passada de Consórcio para Saúde)
+    window._atArea='';const ops=atPessoas('ops');
     Object.keys(AREAS).forEach(ak=>{
       window._atArea=ak;
-      atPessoas('ops').forEach(p=>{
+      ops.forEach(p=>{
         atApura(p,de,ate).mar.forEach(x=>mar.push({id:String(x.r.id),cli:x.r.cliente||'',area:x.r.area||ak,
           emp:x.e.aj?empAj(x.e.aj):empresaDe(x.r),iso:x.e.iso,quem:x.e.quem||p,mao:!!x.e.aj}));
       });
