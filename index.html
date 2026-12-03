@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261202-1100';
+const APP_VERSION='20261203-0900';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -3416,7 +3416,7 @@ function atPessoas(caixa){
   let lista=[...nomes.values()];
   // o alcance de quem está olhando continua valendo
   if(USER.perfil!=='diretor'){
-    const podeVer=new Set((USER.perfil==='head'
+    const podeVer=new Set((USER.perfil==='head'||window._dsAmplo
       ?(USUARIOS||[]).filter(u=>(u.areas||[]).some(a=>(USER.areas||[]).includes(a))).map(u=>u.nome)
       :[USER.nome]).map(norm));
     lista=lista.filter(n=>podeVer.has(norm(n)));
@@ -3866,7 +3866,7 @@ function buildNav(){
     ?[['d-dash','Dashboard','painel'],['d-daily','Daily','daily'],['d-ativ','Atividade','ativ'],['d-semana','A semana','semana'],['d-tarefas','Tarefas','tarefas'],['d-guia','Guia do dia','guia'],['d-investor','Investor','carteira'],['d-agenda','Agenda','agenda'],['d-historico','Histórico','hist'],['d-upload','Upload','upload'],['d-usuarios','Usuários','usuar']]
     :USER.perfil==='head'
     ?[['d-dash','Dashboard','painel'],['d-ativ','Atividade','ativ'],['d-tarefas','Tarefas','tarefas'],['d-guia','Guia do dia','guia'],['d-agenda','Agenda','agenda'],['d-historico','Histórico','hist'],['a-upload','Subir planilha','upload'],['a-dash','Meu painel','painel']]
-    :[['a-opps','Guia do dia','guia'],['d-tarefas','Tarefas','tarefas'],['d-ativ','Atividade','ativ'],['d-agenda','Agenda','agenda'],['d-metas','Metas','metas'],['d-historico','Histórico','hist'],['a-upload','Subir planilha','upload'],['a-dash','Meu painel','painel']];
+    :[['d-dash','Dashboard','painel'],['a-opps','Guia do dia','guia'],['d-tarefas','Tarefas','tarefas'],['d-ativ','Atividade','ativ'],['d-agenda','Agenda','agenda'],['d-metas','Metas','metas'],['d-historico','Histórico','hist'],['a-upload','Subir planilha','upload'],['a-dash','Meu painel','painel']];
   // líder de corretores parceiros: a aba Investor é o time dele; o diretor vê os três times
   if(ehLiderParceiros()){const i=tabs.findIndex(t=>t[0]==='d-guia'||t[0]==='a-opps');tabs.splice(i+1,0,['d-equipe','Investor','carteira'])}
   else if(isDiretor){const i=tabs.findIndex(t=>t[0]==='d-investor');tabs.splice(i+1,0,['d-equipe','Times parceiros','usuar'])}
@@ -3923,7 +3923,11 @@ function renderCurView(){
 // lista de clientes; toda linha abre o card.
 // ══════════════════════════════════════════════════════════
 const DS_COR={inv:'#7A2233',cons:'#C08497',seg:'#D4A24C',saude:'#5F7A8A',rt:'#9A8C7E'};
-const dsSt=()=>window._ds||(window._ds={per:'mes',area:'',closer:''});
+// quem só tem uma área já abre o Dashboard nela
+const dsSt=()=>window._ds||(window._ds={per:'mes',area:(USER&&USER.perfil!=='diretor'&&areasVis().length===1)?areasVis()[0][0]:'',closer:''});
+// Dashboard é da ÁREA: sales ops, closer e assessor veem o número da área inteira
+// (não só os cards deles). O diretor vê tudo; os outros, as áreas do cadastro.
+const dsNaArea=r=>!USER||USER.perfil==='diretor'||(USER.areas||[]).includes(r.area);
 const dsEsc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const dsDentro=(d,a,b)=>!!d&&d>=a&&d<=b;
 const dsSoma=(rs,f)=>rs.reduce((s,r)=>s+(f(r)||0),0);
@@ -3946,7 +3950,7 @@ function dsPer(per){
   const rotAnt={semana:'semana passada',mes:'mês passado',tri:'trimestre passado',ano:'ano passado'}[per]||'';
   return{ini:localISO(a),fim:localISO(b),hoje:localISO(h),aIni:localISO(pa),aFim:localISO(pb),rot,rotAnt};
 }
-function dsBase(){const s=dsSt();return (OPPS_ALL&&OPPS_ALL.length?OPPS_ALL:OPPS||[]).filter(r=>visivelParaMim(r)&&(!s.area||r.area===s.area))}
+function dsBase(){const s=dsSt();return (OPPS_ALL&&OPPS_ALL.length?OPPS_ALL:OPPS||[]).filter(r=>dsNaArea(r)&&(!s.area||r.area===s.area))}
 const dsAtivo=r=>!arquivada(r)&&!isB(r)&&!isPerdida(r)&&norm(r.sc||'')!=='nao se aplica';
 const dsTopada=r=>dsAtivo(r)&&norm(r.sc||'').includes('topou');
 // ── listas clicáveis: o número guarda as linhas, o clique abre o modal ──
@@ -4120,15 +4124,17 @@ function dsTrocarFoto(nome){
 // reuniões marcadas (e as que aconteceram) dos sales ops, pela conta da Atividade
 function dsMarcadas(area,de,ate){
   const ant=window._atArea;window._atArea=area||'';
+  const antA=window._dsAmplo;window._dsAmplo=true;   // o time da área inteira, não só eu
   const mar=[],mac=[];
+  let rowsA=[];
   try{
     atPessoas('ops').forEach(p=>{const ap=atApura(p,de,ate);mar.push(...ap.mar);mac.push(...ap.mac)});
-  }finally{window._atArea=ant}
+    // aconteceram: TODA reunião registrada da área no período, seja quem for que marcou
+    rowsA=fuBase().filter(r=>(!area||r.area===area)&&dsNaArea(r));
+  }finally{window._atArea=ant;window._dsAmplo=antA}
   const card=x=>cardDaMarcada(x)||Object.assign({},x.r,{reuniao_data:x.e.iso});
-  // aconteceram: TODA reunião registrada da área no período, seja quem for que marcou
-  const rowsA=fuBase().filter(r=>!area||r.area===area);
   const acont=rowsA.filter(r=>!!aconteceuNoPeriodo(r,de,ate));
-  return{mar:mar.map(card),mac:acont};
+  return{mar:mar.map(card).filter(r=>!r||!r.area||dsNaArea(r)),mac:acont};
 }
 function renderDashboard(c=document.getElementById('main-content')){
   ['dsHist','dsReu','dsSpark'].forEach(k=>{if(charts[k]){try{charts[k].destroy()}catch(x){}delete charts[k]}});
@@ -6909,6 +6915,7 @@ function apurar(rows,de,ate){
 function fuBase(){
   const base=OPPS_ALL.length?OPPS_ALL:OPPS;   // inclui arquivadas: a virada de mês não pode apagar o histórico de eventos
   if(mandaNaArea())return base;
+  if(window._dsAmplo)return base.filter(r=>(USER.areas||[]).includes(r.area));   // Dashboard: a área inteira
   return base.filter(r=>r.responsavel?norm(r.responsavel)===norm(USER.nome)
     :(norm(r.assessor||'')===norm(USER.nome)||(USER.areas||[]).includes(r.area)));
 }
