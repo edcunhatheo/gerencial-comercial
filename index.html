@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261203-1000';
+const APP_VERSION='20261203-1330';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -14945,8 +14945,9 @@ function invPintaCards(){
         ?'<div class="inv-card-n" id="inv-n-'+P.k+'">'+bt(a.total,'ass','Ver os '+a.total+' clientes de '+invAss()+' em '+P.rot,'g')+'</div>'
          +'<div class="inv-card-s">'+invAss()+' · '+bt(a.pend,'ass-pend','Ver quem está marcado e ainda não virou oportunidade')
            +' a gerar · '+bt(a.ger,'ass-ger','Ver quem já virou oportunidade')+' no funil</div>'
-        :'<div class="inv-card-n" id="inv-n-'+P.k+'">'+bt(t.pend,'tudo-pend','Ver tudo que está marcado e ainda não virou oportunidade','g')+'</div>'
-         +'<div class="inv-card-s">marcadas, ainda não geradas</div>')
+        // sem assessor na tela: o número grande é a SOMA do que a varredura já gerou na área
+        :'<div class="inv-card-n" id="inv-n-'+P.k+'">'+bt(t.ger,'tudo-ger','Ver as oportunidades que a varredura gerou em '+P.rot,'g')+'</div>'
+         +'<div class="inv-card-s">oportunidades geradas · '+bt(t.pend,'tudo-pend','Ver tudo que está marcado e ainda não virou oportunidade')+' marcadas a gerar</div>')
       +'<div class="inv-card-f"><i>Varredura</i> '
         +bt(t.ger,'tudo-ger','Ver tudo que a varredura já pôs no funil')+' no funil · '
         +bt(t.pend,'tudo-pend','Ver tudo que está marcado e ainda não virou oportunidade')+' a gerar</div>'
@@ -14965,7 +14966,7 @@ function invPintaTopo(){
       const l=porConta[conta];if(!l)return;
       if(invPendenteMarca(M[ch],invStatus(ix,l[3],P.area)))nov++;
     });
-    const el=document.getElementById('inv-n-'+P.k);if(el)el.textContent=nov;
+    const el=document.getElementById('inv-n-'+P.k);if(el&&invAss())el.textContent=nov;   // sem assessor o grande é a soma gerada
   });
   invPintaCards();
   const b=document.getElementById('inv-bt-gerar');
@@ -15204,13 +15205,23 @@ function invLista(pk,escopo){
 // tamanho era a carteira, e o que saiu da conversa com cada assessor.
 // Desenhado à parte da tela, para a imagem não depender da rolagem nem do
 // assessor que estiver aberto no momento.
+// o print fala do MÊS ATUAL: oportunidade criada neste mês, de assessor da carteira deste mês
+const invMesAtual=()=>localISO(new Date()).slice(0,7);
+const invNoMes=r=>{const c=r&&r.created_at?localISO(new Date(r.created_at)).slice(0,7):'';return c===invMesAtual()};
+function invAssDaCarteira(){
+  const cart=invCarteira(),s=new Set();
+  if(cart)cart.linhas.forEach(l=>{if(!invAncora(l)&&!invEstaFora(l[1]))s.add(invKey((l[1]||'').trim()))});
+  return s;
+}
 function invMatriz(){
   const cart=invCarteira();
   const base=(OPPS_ALL&&OPPS_ALL.length?OPPS_ALL:OPPS)||[];
   const porAss={},porArea={},clientes=new Set();
+  const doMes=invAssDaCarteira();
   let total=0;
   base.forEach(r=>{
-    if(!veioDoInvestor(r))return;
+    if(!veioDoInvestor(r)||!invNoMes(r))return;
+    if(!doMes.has(invKey((r.assessor||'').trim())))return;
     const P=INV_PROD.find(x=>x.area===r.area);if(!P)return;
     const a=(r.assessor||'(sem assessor)').trim();
     porAss[a]=porAss[a]||{nome:a,tot:0};
@@ -15245,7 +15256,7 @@ function invRelatorioHtml(){
     :'<tr><td colspan="6" class="rl-vz">Nenhuma oportunidade gerada ainda</td></tr>';
   return '<div class="rl">'
     +'<div class="rl-h"><div><div class="rl-t1">The Investor — varredura da carteira</div>'
-      +'<div class="rl-t2">'+hoje
+      +'<div class="rl-t2">'+hoje+' · oportunidades de '+mesExtenso(invMesAtual()).toLowerCase()
         +(M.quando?' · carteira de '+M.quando.toLocaleDateString('pt-BR'):'')+'</div></div>'
       +'<div class="rl-big"><span>'+M.total+'</span>oportunidades geradas</div></div>'
     +'<div class="rl-cards">'
@@ -15362,7 +15373,7 @@ async function semBaixarPrint(){
 function invGeradasDoAss(nome){
   const k=invKey(nome);
   return ((OPPS_ALL&&OPPS_ALL.length?OPPS_ALL:OPPS)||[])
-    .filter(r=>veioDoInvestor(r)&&invNaRodada(r)&&r.assessor&&invKey(r.assessor)===k);
+    .filter(r=>veioDoInvestor(r)&&invNaRodada(r)&&invNoMes(r)&&r.assessor&&invKey(r.assessor)===k);
 }
 function invAssRelatorioHtml(nome){
   const rows=invGeradasDoAss(nome);
@@ -15378,7 +15389,7 @@ function invAssRelatorioHtml(nome){
   const rod=invRodada();
   return '<div class="rl">'
     +'<div class="rl-h"><div><div class="rl-t1">The Investor — '+eqEsc(nome)+'</div>'
-      +'<div class="rl-t2">'+hoje+(rod?' · rodada desde '+rod.split('-').reverse().join('/'):'')+'</div></div>'
+      +'<div class="rl-t2">'+hoje+' · oportunidades de '+mesExtenso(invMesAtual()).toLowerCase()+'</div></div>'
       +'<div class="rl-big"><span>'+rows.length+'</span>'+(rows.length===1?'oportunidade gerada':'oportunidades geradas')+'</div></div>'
     +'<div class="rl-cards">'+porArea.map(([P,n])=>card(P.rot,n,rows.length?Math.round(n/rows.length*100)+'% do total':'—')).join('')
       +(outras?card('Outras áreas',outras,''):'')+'</div>'
@@ -15499,9 +15510,10 @@ function renderInvestor(c){
          +'<div class="inv-card-s">'+invAss()+' · '
            +bt(a.pend,'ass-pend','Ver quem está marcado e ainda não virou oportunidade')+' a gerar · '
            +bt(a.ger,'ass-ger','Ver quem já virou oportunidade')+' no funil</div>'
+        // sem assessor na tela: o número grande é a SOMA do que a varredura já gerou na área
         :'<div class="inv-card-n" id="inv-n-'+P.k+'">'
-           +bt(t.pend,'tudo-pend','Ver tudo que está marcado e ainda não virou oportunidade','g')+'</div>'
-         +'<div class="inv-card-s">marcadas, ainda não geradas</div>')
+           +bt(t.ger,'tudo-ger','Ver as oportunidades que a varredura gerou em '+P.rot,'g')+'</div>'
+         +'<div class="inv-card-s">oportunidades geradas · '+bt(t.pend,'tudo-pend','Ver tudo que está marcado e ainda não virou oportunidade')+' marcadas a gerar</div>')
       +'<div class="inv-card-f"><i>Varredura</i> '
         +bt(t.ger,'tudo-ger','Ver tudo que a varredura já pôs no funil')+' no funil · '
         +bt(t.pend,'tudo-pend','Ver tudo que está marcado e ainda não virou oportunidade')+' a gerar</div>'
