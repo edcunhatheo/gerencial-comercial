@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261203-0900';
+const APP_VERSION='20261203-1000';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -13673,6 +13673,8 @@ const DESFECHOS=[
   {rot:'Boletado',        sc:'Cliente Topou',    pb:'Boletado',  cor:'#7A2233',boleta:1},
   {rot:'R2 agendada',     sc:'R2 Agendada',      r2:1,           cor:'#6E6A64'},
   {rot:'Agendar R2',      sc:'Agendar R2',       cor:'#85817C'},
+  // a reunião aconteceu e o cliente não quis: conta como feita e o card vai para Perdido
+  {rot:'Perdido',         sc:'Cliente Negou',    cor:'#B42318'},
 ];
 function abrirCaixaAconteceu(id,ev){
   if(ev){ev.stopPropagation();ev.preventDefault()}
