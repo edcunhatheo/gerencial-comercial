@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261203-1430';
+const APP_VERSION='20261203-1610';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -13059,8 +13059,8 @@ function parceiroDe(r){let p='';(r.historico||[]).forEach(h=>{if(h&&h.campo===CA
 // Quem não é líder (diretor, ops, closer...) continua vendo tudo da sua área.
 const EQUIPES_PARCEIROS={
   'Lauro':{alias:['lauro'],corretores:['Cristina Urias','Poliana Zocal','Flávia Patrícia Novais Machado','Luci Jones Fernandes Cunha Brandao','Everton Queiros de Oliveira','Alexandre Cox de Barros Dias Filho','Marcel Costa','Sara Helena Vargas de Andrade','Lucas Brandão Viegas de Freitas','Maria Antonia','Mariana Brasil','Camila Correa Antunes Pereira','Pedro Henrique Cubas Peres','Matheus Vinicius Ribeiro','ILMARA MARTINS','GIOVANNI','ODAIR JUNIOR CLAUDINO']},
-  'André Palm':{alias:['andre palm','palm'],corretores:['Rafael Gomes','Erica Lopes','Julio Louvisi','Bruno Bernardes','Joalline Vilela','Dalton Nunes Gonçalves Junior','Renato Carlos Evangelista','Andre Palm']},
-  'Eloana Bassaco':{alias:['eloana','eloana bassaco'],corretores:['Franklin Lacerda','Julien Jonathan Gilleman','Carlos Sanches','Jackson Rocha de Oliveira','Rita de Cassia Polese Rocha','Carlos Rodney Santos Pinto','Gustavo Pelegrines','Laís Santos','Jose de Paula Junior','Rodrigo Vancini','Vinicios Motta','Adriano Porto','Anderson','Beth Tavares','Lucas Medeiros','Fernando Henrique Baena Alli']}
+  'André Palm':{alias:['andre palm','palm','andre palme','palme'],corretores:['Rafael Gomes','Erica Lopes','Julio Louvisi','Bruno Bernardes','Joalline Vilela','Dalton Nunes Gonçalves Junior','Renato Carlos Evangelista','Andre Palm']},
+  'Eloana Bassaco':{alias:['eloana','eloana bassaco','eloana basaco'],corretores:['Franklin Lacerda','Julien Jonathan Gilleman','Carlos Sanches','Jackson Rocha de Oliveira','Rita de Cassia Polese Rocha','Carlos Rodney Santos Pinto','Gustavo Pelegrines','Laís Santos','Jose de Paula Junior','Rodrigo Vancini','Vinicios Motta','Adriano Porto','Anderson','Beth Tavares','Lucas Medeiros','Fernando Henrique Baena Alli']}
 };
 function equipeDoLider(nome){const n=norm(nome);return Object.keys(EQUIPES_PARCEIROS).find(k=>EQUIPES_PARCEIROS[k].alias.includes(n))||'';}
 function equipeDoCorretor(c){const n=norm(c);return Object.keys(EQUIPES_PARCEIROS).find(k=>EQUIPES_PARCEIROS[k].corretores.some(x=>norm(x)===n))||'';}
