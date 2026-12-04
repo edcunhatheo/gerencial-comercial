@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261204-1330';
+const APP_VERSION='20261204-1500';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -13093,7 +13093,7 @@ async function renderEquipe(c){
   try{
     const [r,a]=await Promise.all([
       db('GET','metas','','area=eq.'+AREA_HUB_EQUIPE+'&order=created_at.desc&limit=1'),
-      db('GET','metas','','area=eq.'+AREA_ADER+'&limit=500')]);
+      db('GET','metas','','area=eq.'+AREA_ADER+'&mes=eq.'+eqMes()+'&limit=500')]);
     try{resumo=JSON.parse((r&&r[0]&&r[0].produto)||'null')}catch(e){resumo=null}
     ader=a||[];
   }catch(e){c.innerHTML='<div class="mc-sub">Não consegui carregar o time: '+eqEsc(e.message)+'</div>';return}
@@ -13101,7 +13101,8 @@ async function renderEquipe(c){
   const lider=eqLider(),time=EQUIPES_PARCEIROS[lider].corretores;
   const porNome={};((resumo&&resumo.corretores)||[]).forEach(x=>{porNome[norm(x.nome)]=x});
   const aderiu=n=>ader.some(m=>norm(m.assessor)===norm(n)&&Number(m.meta_valor)>0);
-  const linhas=time.map(n=>{const x=porNome[norm(n)]||{};return {nome:n,nomes:x.nomes||0,ultimo:x.ultimo||'',painel:!!x.painel,ader:aderiu(n)}});
+  const mes=eqMes();
+  const linhas=time.map(n=>{const x=porNome[norm(n)]||{};return {nome:n,nomes:(x.meses&&x.meses[mes])||0,ultimo:(x.ultimos&&x.ultimos[mes])||'',painel:!!x.painel,ader:aderiu(n)}});
   const enviaram=linhas.filter(l=>l.nomes>0).length,total=linhas.reduce((s,l)=>s+l.nomes,0),ad=linhas.filter(l=>l.ader).length;
   const pode=USER.perfil==='diretor'||equipeDoLider(USER.nome)===lider;
   const kpi=(v,l)=>'<div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 16px;min-width:140px">'
@@ -13114,6 +13115,7 @@ async function renderEquipe(c){
     +'<div class="mc-sub">Corretores parceiros do time: quem já mandou nomes pelo THE INVESTOR e quantos. '
     +(resumo&&resumo.em?'Atualizado em '+new Date(resumo.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'.':'Ainda sem resumo do Painel de Indicações.')+'</div></div>'
     +escolhe
+    +'<div style="display:flex;gap:6px;align-items:center;margin:8px 0"><button class="btn sm" onclick="eqMudaMes(-1)" aria-label="Mês anterior">‹</button><b style="min-width:150px;text-align:center;text-transform:capitalize">'+eqMesNome(mes)+'</b><button class="btn sm" onclick="eqMudaMes(1)" aria-label="Próximo mês"'+(mes>=eqMesHoje()?' disabled':'')+'>›</button>'+(mes!==eqMesHoje()?'<button class="btn sm" onclick="window._eqMes=null;renderEquipe()">Mês atual</button>':'')+'<span style="font-size:11px;color:var(--muted)">Cada mês começa zerado: The investor, Oportunidades, Último envio e Aderência são só do mês.</span></div>'
     +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">'
       +kpi(time.length,'corretores no time')+kpi(enviaram+' <span style="font-size:13px;color:var(--muted)">('+Math.round(enviaram/Math.max(1,time.length)*100)+'%)</span>','mandaram nomes')
       +kpi(total,'nomes enviados')+kpi(ad,'com aderência')+'</div>'
@@ -13133,11 +13135,16 @@ async function renderEquipe(c){
     +'<div style="font-size:11px;color:var(--muted-l);margin-top:8px">The investor e Oportunidades vêm das indicações do Painel de Indicações. '
     +'Painel do corretor = já criou a senha do Painel do Corretor. Aderência você marca aqui. O 1:1 de Seguro de vida e DIT fica no Guia do dia.</div>';
 }
+// mês da tabela do time (AAAA-MM); o padrão é o mês atual
+const eqMesHoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const eqMes=()=>window._eqMes||eqMesHoje();
+const eqMesNome=m=>new Date(m+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+function eqMudaMes(d){const [a,b]=eqMes().split('-').map(Number);const x=new Date(a,b-1+d,1);const m=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');window._eqMes=m>=eqMesHoje()?'':m;renderEquipe()}
 async function eqAderTroca(nome,v){
   try{
     const velhos=(window._eqAder||[]).filter(m=>norm(m.assessor)===norm(nome));
     for(const m of velhos)await db('DELETE','metas','','id=eq.'+m.id);
-    if(v)await db('POST','metas',[{mes:'0001-01',assessor:nome,area:AREA_ADER,produto:'',meta_valor:1}]);
+    if(v)await db('POST','metas',[{mes:eqMes(),assessor:nome,area:AREA_ADER,produto:'',meta_valor:1}]);
     renderEquipe();
   }catch(e){showToast('Não consegui salvar: '+e.message)}
 }
