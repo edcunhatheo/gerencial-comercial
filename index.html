@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261204-1240';
+const APP_VERSION='20261204-1330';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -13051,16 +13051,16 @@ const CAMPO_HORA='Hora da reunião';
 // ── CORRETOR PARCEIRO (THE INVESTOR) ── quem enxerga este card no hub do corretor.
 // Fica no histórico, como a empresa: o último carimbo vale.
 const CAMPO_PARCEIRO='Corretor parceiro';
-const CORRETORES_PARCEIROS=['Franklin Lacerda','Julien Jonathan Gilleman','Carlos Sanches','Jackson Rocha de Oliveira','Rita de Cassia Polese Rocha','Carlos Rodney Santos Pinto','Gustavo Pelegrines','Laís Santos','Jose de Paula Junior','Rodrigo Vancini','Vinicios Motta','Adriano Porto','Anderson','Beth Tavares','Lucas Medeiros','Fernando Henrique Baena Alli','Cristina Urias','Poliana Zocal','Flávia Patrícia Novais Machado','Luci Jones Fernandes Cunha Brandao','Everton Queiros de Oliveira','Alexandre Cox de Barros Dias Filho','Marcel Costa','Sara Helena Vargas de Andrade','Lucas Brandão Viegas de Freitas','Maria Antonia','Mariana Brasil','Camila Correa Antunes Pereira','Pedro Henrique Cubas Peres','Matheus Vinicius Ribeiro','ILMARA MARTINS','GIOVANNI','ODAIR JUNIOR CLAUDINO','Rafael Gomes','Erica Lopes','Julio Louvisi','Bruno Bernardes','Joalline Vilela','Dalton Nunes Gonçalves Junior','Renato Carlos Evangelista','Andre Palm','Kette Barbara Soares Ferreira','Lucas Augusto Barbosa','Paulo Guilherme Degiovani Stein'];
+const CORRETORES_PARCEIROS=['Franklin Lacerda','Julien Jonathan Gilleman','Carlos Sanches','Jackson Rocha de Oliveira','Rita de Cassia Polese Rocha','Carlos Rodney Santos Pinto','Gustavo Pelegrines','Laís Santos','Jose de Paula Junior','Rodrigo Vancini','Vinicios Motta','Adriano Porto','Anderson','Beth Tavares','Lucas Medeiros','Fernando Henrique Baena Alli','Cristina Urias','Poliana Zocal','Flávia Patrícia Novais Machado','Luci Jones Fernandes Cunha Brandao','Everton Queiros de Oliveira','Alexandre Cox de Barros Dias Filho','Marcel Costa','Sara Helena Vargas de Andrade','Lucas Brandão Viegas de Freitas','Maria Antonia','Mariana Brasil','Camila Correa Antunes Pereira','Pedro Henrique Cubas Peres','Matheus Vinicius Ribeiro','ILMARA MARTINS','GIOVANNI','ODAIR JUNIOR CLAUDINO','Rafael Gomes','Erica Lopes','Julio Louvisi','Bruno Bernardes','Joalline Vilela','Dalton Nunes Gonçalves Junior','Renato Carlos Evangelista','Andre Palm','Kette Barbara Soares Ferreira','Lucas Augusto Barbosa','Paulo Guilherme Degiovani Stein','Marcio Orcy','Rita Rocha e Alessandra Santanna','Ana Paula','Fernando Buzza','Filipe de Jesus','Nayra Sombra','Rennan de Paula','Daniel Moreira','Ricardo Massuia','Renan Guerrero'];
 function parceiroDe(r){let p='';(r.historico||[]).forEach(h=>{if(h&&h.campo===CAMPO_PARCEIRO)p=String(h.para||'')});return p;}
 // ── EQUIPES DOS CORRETORES PARCEIROS ── cada líder só enxerga o que o PRÓPRIO time
 // produz, em qualquer produto (cards com "Corretor parceiro" do time dele), mais os
 // cards que ele mesmo criou. Todo o resto some para ele.
 // Quem não é líder (diretor, ops, closer...) continua vendo tudo da sua área.
 const EQUIPES_PARCEIROS={
-  'Lauro':{alias:['lauro'],corretores:['Cristina Urias','Poliana Zocal','Flávia Patrícia Novais Machado','Luci Jones Fernandes Cunha Brandao','Everton Queiros de Oliveira','Alexandre Cox de Barros Dias Filho','Marcel Costa','Sara Helena Vargas de Andrade','Lucas Brandão Viegas de Freitas','Maria Antonia','Mariana Brasil','Camila Correa Antunes Pereira','Pedro Henrique Cubas Peres','Matheus Vinicius Ribeiro','ILMARA MARTINS','GIOVANNI','ODAIR JUNIOR CLAUDINO']},
-  'André Palm':{alias:['andre palm','palm','andre palme','palme'],corretores:['Rafael Gomes','Erica Lopes','Julio Louvisi','Bruno Bernardes','Joalline Vilela','Dalton Nunes Gonçalves Junior','Renato Carlos Evangelista','Andre Palm']},
-  'Eloana Bassaco':{alias:['eloana','eloana bassaco','eloana basaco'],corretores:['Franklin Lacerda','Julien Jonathan Gilleman','Carlos Sanches','Jackson Rocha de Oliveira','Rita de Cassia Polese Rocha','Carlos Rodney Santos Pinto','Gustavo Pelegrines','Laís Santos','Jose de Paula Junior','Rodrigo Vancini','Vinicios Motta','Adriano Porto','Anderson','Beth Tavares','Lucas Medeiros','Fernando Henrique Baena Alli']}
+  'Lauro':{alias:['lauro','lauro furletti'],corretores:['Sara Helena Vargas de Andrade','Mariana Brasil','Maria Antonia','Jose de Paula Junior','Pedro Henrique Cubas Peres','ILMARA MARTINS','GIOVANNI','Marcio Orcy','Rita Rocha e Alessandra Santanna','Ana Paula','Fernando Buzza','Filipe de Jesus','Nayra Sombra','Lucas Brandão Viegas de Freitas']},
+  'André Palm':{alias:['andre palm','palm','andre palme','palme'],corretores:['Rafael Gomes','Erica Lopes','Bruno Bernardes','Joalline Vilela','Dalton Nunes Gonçalves Junior','Renato Carlos Evangelista','Matheus Vinicius Ribeiro','Alexandre Cox de Barros Dias Filho','Julio Louvisi','ODAIR JUNIOR CLAUDINO','Poliana Zocal','Flávia Patrícia Novais Machado','Andre Palm']},
+  'Eloana Bassaco':{alias:['eloana','eloana bassaco','eloana basaco'],corretores:['Franklin Lacerda','Julien Jonathan Gilleman','Jackson Rocha de Oliveira','Rita de Cassia Polese Rocha','Carlos Rodney Santos Pinto','Gustavo Pelegrines','Laís Santos','Rodrigo Vancini','Vinicios Motta','Adriano Porto','Anderson','Lucas Medeiros','Fernando Henrique Baena Alli']}
 };
 function equipeDoLider(nome){const n=norm(nome);return Object.keys(EQUIPES_PARCEIROS).find(k=>EQUIPES_PARCEIROS[k].alias.includes(n))||'';}
 function equipeDoCorretor(c){const n=norm(c);return Object.keys(EQUIPES_PARCEIROS).find(k=>EQUIPES_PARCEIROS[k].corretores.some(x=>norm(x)===n))||'';}
