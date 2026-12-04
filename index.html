@@ -3204,7 +3204,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261204-2100';
+const APP_VERSION='20261204-2130';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -13742,8 +13742,8 @@ function abrirCaixaMarcar(id,remarque,destinoArrasto){
     '<div class="gs-f"><label><span>Data da reunião</span>'
       +'<input type="date" id="gs-data" value="'+(isoDia(r.reuniao_data)||'')+'"></label>'
     +'<label><span>Hora</span><input type="time" id="gs-hora" value="'+(horaReuniao(r)||'')+'"></label></div>'
-    // sem o WhatsApp do cliente não tem confirmação: é obrigatório ao marcar
-    +'<div class="gs-f cf-um"><label><span>WhatsApp do cliente (obrigatório)</span>'
+    // WhatsApp do cliente é opcional: com ele, a confirmação sai pronta no 1 clique
+    +'<div class="gs-f cf-um"><label><span>WhatsApp do cliente (opcional)</span>'
       +'<input id="gs-wpp" inputmode="tel" placeholder="(11) 99999-9999" value="'+cfFoneBonito(wppCliente(r))+'"></label></div>'
     +'<div class="gs-nota">Ao salvar, o card vai para <b>'+destino+'</b>'
       +(rem?'. É um remarque: <b>não conta</b> como reunião marcada.':' e a reunião conta como marcada hoje.')+'</div>'
@@ -13758,8 +13758,10 @@ async function salvarMarcacao(id,remarque){
   const data=(document.getElementById('gs-data')||{}).value||'';
   const hora=(document.getElementById('gs-hora')||{}).value||'';
   if(!data){showToast('Ponha a data da reunião');return}
-  const wpp=wppNum((document.getElementById('gs-wpp')||{}).value||'');
-  if(!wpp){showToast('Ponha o WhatsApp do cliente (com DDD) — sem ele não dá para confirmar a reunião');
+  const wppTxt=String((document.getElementById('gs-wpp')||{}).value||'').trim();
+  const wpp=wppNum(wppTxt);
+  // opcional: vazio passa; só barra número digitado errado
+  if(wppTxt&&!wpp){showToast('O WhatsApp do cliente precisa ter DDD + número — ou deixe em branco');
     try{document.getElementById('gs-wpp').focus()}catch(e){}return}
   const arrasto=window._mkArrasto||'';window._mkArrasto='';
   const destino=arrasto||destinoDaMarcacao(r);
@@ -13774,7 +13776,7 @@ async function salvarMarcacao(id,remarque){
     {campo:'Status comercial',de:r.sc||'',para:destino,usuario:USER.nome,data:ds}];
   if(hora&&hora!==horaReuniao(r))hist.push({campo:CAMPO_HORA,de:horaReuniao(r),para:hora,usuario:USER.nome,data:ds});
   const wppAntes=wppNum(wppGravado(r));
-  if(wpp!==wppAntes)hist.push({campo:CAMPO_WPP,de:wppAntes,para:wpp,usuario:USER.nome,data:ds});
+  if(wpp&&wpp!==wppAntes)hist.push({campo:CAMPO_WPP,de:wppAntes,para:wpp,usuario:USER.nome,data:ds});
   r.historico=hist;
   try{await db('PATCH','oportunidades',{historico:hist,reuniao_data:data,sc:destino,
     updated_at:now.toISOString()},'id=eq.'+r.id)}
@@ -16603,7 +16605,7 @@ function cfTelaClientes(dia,hoje){
   return kpis
     +'<div class="cf-grid"><div class="cf-box"><div class="cf-bh"><h3>Para confirmar '+(ehHoje?'hoje':'em '+cfCurto(dia))+'</h3>'
       +'<small>copie a mensagem, envie e marque ✓ Enviei — o WhatsApp já marca sozinho</small><span class="cf-cnt">● '+pend+'</span></div>'
-      +(semFone?'<div class="cf-aviso">⚠ '+semFone+' sem WhatsApp do cliente — preencha na linha (agora é obrigatório ao marcar).</div>':'')
+      +(semFone?'<div class="cf-aviso">⚠ '+semFone+' sem WhatsApp do cliente — preencha na linha se tiver.</div>':'')
       +(linhas.length?linhas.map(item).join(''):'<div class="cf-vazio" style="padding:18px 16px">Nenhuma reunião para confirmar até '+cfCurto(ate)+'.</div>')
     +'</div>'+lado+'</div>';
 }
