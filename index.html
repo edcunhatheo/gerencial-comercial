@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261203-1610';
+const APP_VERSION='20261204-1240';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -13051,7 +13051,7 @@ const CAMPO_HORA='Hora da reunião';
 // ── CORRETOR PARCEIRO (THE INVESTOR) ── quem enxerga este card no hub do corretor.
 // Fica no histórico, como a empresa: o último carimbo vale.
 const CAMPO_PARCEIRO='Corretor parceiro';
-const CORRETORES_PARCEIROS=['Franklin Lacerda','Julien Jonathan Gilleman','Carlos Sanches','Jackson Rocha de Oliveira','Rita de Cassia Polese Rocha','Carlos Rodney Santos Pinto','Gustavo Pelegrines','Laís Santos','Jose de Paula Junior','Rodrigo Vancini','Vinicios Motta','Adriano Porto','Anderson','Beth Tavares','Lucas Medeiros','Fernando Henrique Baena Alli','Cristina Urias','Poliana Zocal','Flávia Patrícia Novais Machado','Luci Jones Fernandes Cunha Brandao','Everton Queiros de Oliveira','Alexandre Cox de Barros Dias Filho','Marcel Costa','Sara Helena Vargas de Andrade','Lucas Brandão Viegas de Freitas','Maria Antonia','Mariana Brasil','Camila Correa Antunes Pereira','Pedro Henrique Cubas Peres','Matheus Vinicius Ribeiro','ILMARA MARTINS','GIOVANNI','ODAIR JUNIOR CLAUDINO','Rafael Gomes','Erica Lopes','Julio Louvisi','Bruno Bernardes','Joalline Vilela','Dalton Nunes Gonçalves Junior','Renato Carlos Evangelista','Andre Palm'];
+const CORRETORES_PARCEIROS=['Franklin Lacerda','Julien Jonathan Gilleman','Carlos Sanches','Jackson Rocha de Oliveira','Rita de Cassia Polese Rocha','Carlos Rodney Santos Pinto','Gustavo Pelegrines','Laís Santos','Jose de Paula Junior','Rodrigo Vancini','Vinicios Motta','Adriano Porto','Anderson','Beth Tavares','Lucas Medeiros','Fernando Henrique Baena Alli','Cristina Urias','Poliana Zocal','Flávia Patrícia Novais Machado','Luci Jones Fernandes Cunha Brandao','Everton Queiros de Oliveira','Alexandre Cox de Barros Dias Filho','Marcel Costa','Sara Helena Vargas de Andrade','Lucas Brandão Viegas de Freitas','Maria Antonia','Mariana Brasil','Camila Correa Antunes Pereira','Pedro Henrique Cubas Peres','Matheus Vinicius Ribeiro','ILMARA MARTINS','GIOVANNI','ODAIR JUNIOR CLAUDINO','Rafael Gomes','Erica Lopes','Julio Louvisi','Bruno Bernardes','Joalline Vilela','Dalton Nunes Gonçalves Junior','Renato Carlos Evangelista','Andre Palm','Kette Barbara Soares Ferreira','Lucas Augusto Barbosa','Paulo Guilherme Degiovani Stein'];
 function parceiroDe(r){let p='';(r.historico||[]).forEach(h=>{if(h&&h.campo===CAMPO_PARCEIRO)p=String(h.para||'')});return p;}
 // ── EQUIPES DOS CORRETORES PARCEIROS ── cada líder só enxerga o que o PRÓPRIO time
 // produz, em qualquer produto (cards com "Corretor parceiro" do time dele), mais os
