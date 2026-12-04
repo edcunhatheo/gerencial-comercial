@@ -3146,7 +3146,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261204-1700';
+const APP_VERSION='20261204-1730';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -5358,7 +5358,8 @@ function selectHtmlSC(qKey,r){
 function selectHtmlPB(qKey,r){
   const cur=r.pb||'';
   const opts=['<option value="">— sem pendência —</option>']
-    .concat(PB_PADRAO.map(s=>'<option value="'+s.replace(/"/g,'&quot;')+'"'+(norm(s)===norm(cur)?' selected':'')+'>'+s+'</option>'));
+    // valor antigo fora da lista continua aparecendo no card, para não ser apagado sem querer
+    .concat((cur&&!PB_PADRAO.some(s=>norm(s)===norm(cur))?[cur]:[]).concat(PB_PADRAO).map(s=>'<option value="'+s.replace(/"/g,'&quot;')+'"'+(norm(s)===norm(cur)?' selected':'')+'>'+s+'</option>'));
   return '<select id="pb-'+qKey+'-'+r.id+'">'+opts.join('')+'</select>';
 }
 window._quadOpen=window._quadOpen||new Set();   // vazio = todos fechados por padrão
@@ -12247,8 +12248,9 @@ function exportDailyPDF(){
 // ── EDIT MODAL ──
 // ══════════════════════════════════════════════════════════
 const SC_PADRAO=['Ligar Cliente','Ligar Cliente c AI','Agendar Reunião','Reunião Agendada','Remarque de reunião','Cliente Confirmar','Cliente Topou','Cliente Negou','Não se Aplica'];
-const PB_PADRAO=['To Do Comercial','To Do Operacional','Email/Push + Saldo','Email + Suit + Saldo','Email + Suita','Email/Push','Email','A Boletar','Aguardando Comercial','Boletado','Não se Aplica'];
-function fillSelect(selId,lista,atual){
+// Pendência da boleta é lista FECHADA: ninguém cria pendência nova (pedido de 04/12)
+const PB_PADRAO=['A Boletar','Aguardando Comercial','To Do Operacional','To Do Comercial','Boletado','Não se Aplica'];
+function fillSelect(selId,lista,atual,fechada){
   const sel=document.getElementById(selId);if(!sel)return;
   const m=new Map();
   lista.filter(Boolean).forEach(v=>{if(!m.has(norm(v)))m.set(norm(v),v)});
@@ -12256,7 +12258,7 @@ function fillSelect(selId,lista,atual){
   const vals=[...m.values()].sort((a,b)=>a.localeCompare(b));
   sel.innerHTML='<option value="">— Vazio —</option>'
     +vals.map(v=>'<option value="'+v.replace(/"/g,'&quot;')+'">'+v+'</option>').join('')
-    +'<option value="__novo__">Digitar novo...</option>';
+    +(fechada?'':'<option value="__novo__">Digitar novo...</option>');
   sel.value=(atual&&m.has(norm(atual)))?m.get(norm(atual)):'';
   const nv=document.getElementById(selId+'-novo');
   if(nv){nv.style.display='none';nv.value='';}
@@ -12275,7 +12277,7 @@ function lerSel(selId){
 }
 function fillStatusDatalists(){
   const scAll=[...new Set([...SC_PADRAO,...OPPS.map(r=>r.sc).filter(Boolean)])].sort();
-  const pbAll=[...new Set([...PB_PADRAO,...OPPS.map(r=>r.pb).filter(Boolean)])].sort();
+  const pbAll=[...PB_PADRAO];
   document.getElementById('dl-sc-opts').innerHTML=scAll.map(s=>'<option value="'+s.replace(/"/g,'&quot;')+'">').join('');
   document.getElementById('dl-pb-opts').innerHTML=pbAll.map(s=>'<option value="'+s.replace(/"/g,'&quot;')+'">').join('');
 }
@@ -12313,7 +12315,7 @@ function openEdit(id){
     }
   })();
   fillSelect('e-sc',[...SC_PADRAO,...OPPS.map(x=>x.sc)],r.sc||'');
-  fillSelect('e-pb',[...PB_PADRAO,...OPPS.map(x=>x.pb)],r.pb||'');
+  fillSelect('e-pb',PB_PADRAO,r.pb||'',true);
   document.getElementById('e-atual').value=r.atual||'';
   document.getElementById('e-data').value=r.data_boleta||'';
   document.getElementById('e-todo').value=r.todo||'';
@@ -12472,7 +12474,7 @@ function openNewOpp(){
   // Fill datalists
   fillStatusDatalists();
   fillSelect('n-sc',[...SC_PADRAO,...OPPS.map(x=>x.sc)],'');
-  fillSelect('n-pb',[...PB_PADRAO,...OPPS.map(x=>x.pb)],'');
+  fillSelect('n-pb',PB_PADRAO,'',true);
   document.getElementById('dl-assessores').innerHTML=todosAssessores().map(a=>'<option value="'+a.replace(/"/g,'&quot;')+'">').join('');
   updateNovoProdutos();
   // Todos podem escolher qualquer assessor e qualquer área
