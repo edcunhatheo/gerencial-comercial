@@ -3146,7 +3146,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261204-1730';
+const APP_VERSION='20261204-1800';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -5350,7 +5350,7 @@ function streakDe(nome){
 }
 function selectHtmlSC(qKey,r){
   const cur=r.sc||'';
-  const lista=[...new Set([...SC_PADRAO,...kbCustomCols()])].filter(s=>!colunaOculta(s,''));
+  const lista=listaStatusSC('');if(cur&&!lista.some(s=>norm(s)===norm(cur)))lista.unshift(cur);
   const opts=['<option value="">— sem status —</option>']
     .concat(lista.map(s=>'<option value="'+s.replace(/"/g,'&quot;')+'"'+(norm(s)===norm(cur)?' selected':'')+'>'+s+'</option>'));
   return '<select id="sc-'+qKey+'-'+r.id+'">'+opts.join('')+'</select>';
@@ -12247,7 +12247,10 @@ function exportDailyPDF(){
 // ══════════════════════════════════════════════════════════
 // ── EDIT MODAL ──
 // ══════════════════════════════════════════════════════════
-const SC_PADRAO=['Ligar Cliente','Ligar Cliente c AI','Agendar Reunião','Reunião Agendada','Remarque de reunião','Cliente Confirmar','Cliente Topou','Cliente Negou','Não se Aplica'];
+// Status comercial também é lista FECHADA (04/12): padrão + colunas do Kanban, sem os aposentados
+const SC_FORA=['agendar r2','ligar cliente c ai','r3'];
+const listaStatusSC=ak=>[...new Set([...SC_PADRAO,...colunasDaArea(ak||'')])].filter(s=>!SC_FORA.includes(norm(s))&&!colunaOculta(s,ak||''));
+const SC_PADRAO=['Ligar Cliente','Agendar Reunião','Reunião Agendada','Remarque de reunião','Cliente Confirmar','Cliente Topou','Cliente Negou','Não se Aplica'];
 // Pendência da boleta é lista FECHADA: ninguém cria pendência nova (pedido de 04/12)
 const PB_PADRAO=['A Boletar','Aguardando Comercial','To Do Operacional','To Do Comercial','Boletado','Não se Aplica'];
 function fillSelect(selId,lista,atual,fechada){
@@ -12276,7 +12279,7 @@ function lerSel(selId){
   return nv?nv.value.trim():'';
 }
 function fillStatusDatalists(){
-  const scAll=[...new Set([...SC_PADRAO,...OPPS.map(r=>r.sc).filter(Boolean)])].sort();
+  const scAll=listaStatusSC('');
   const pbAll=[...PB_PADRAO];
   document.getElementById('dl-sc-opts').innerHTML=scAll.map(s=>'<option value="'+s.replace(/"/g,'&quot;')+'">').join('');
   document.getElementById('dl-pb-opts').innerHTML=pbAll.map(s=>'<option value="'+s.replace(/"/g,'&quot;')+'">').join('');
@@ -12314,7 +12317,7 @@ function openEdit(id){
             +(eventoDaOpp(r)?' — já está lá, salvar só atualiza':' ao salvar')))+'</span>';
     }
   })();
-  fillSelect('e-sc',[...SC_PADRAO,...OPPS.map(x=>x.sc)],r.sc||'');
+  fillSelect('e-sc',listaStatusSC(r.area),r.sc||'',true);
   fillSelect('e-pb',PB_PADRAO,r.pb||'',true);
   document.getElementById('e-atual').value=r.atual||'';
   document.getElementById('e-data').value=r.data_boleta||'';
@@ -12473,7 +12476,7 @@ function updateNovoProdutos(){
 function openNewOpp(){
   // Fill datalists
   fillStatusDatalists();
-  fillSelect('n-sc',[...SC_PADRAO,...OPPS.map(x=>x.sc)],'');
+  fillSelect('n-sc',listaStatusSC(''),'',true);
   fillSelect('n-pb',PB_PADRAO,'',true);
   document.getElementById('dl-assessores').innerHTML=todosAssessores().map(a=>'<option value="'+a.replace(/"/g,'&quot;')+'">').join('');
   updateNovoProdutos();
@@ -13725,7 +13728,7 @@ const DESFECHOS=[
   {rot:'A boletar',       sc:'Cliente Topou',    pb:'A boletar', cor:'#6E6A64'},
   {rot:'Boletado',        sc:'Cliente Topou',    pb:'Boletado',  cor:'#7A2233',boleta:1},
   {rot:'R2 agendada',     sc:'R2 Agendada',      r2:1,           cor:'#6E6A64'},
-  {rot:'Agendar R2',      sc:'Agendar R2',       cor:'#85817C'},
+  {rot:'Agendar R2',      sc:'R2 AGENDAR',       cor:'#85817C'},
   // a reunião aconteceu e o cliente não quis: conta como feita e o card vai para Perdido
   {rot:'Perdido',         sc:'Cliente Negou',    cor:'#B42318'},
 ];
