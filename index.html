@@ -3204,7 +3204,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261204-2000';
+const APP_VERSION='20261204-2030';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -3904,7 +3904,9 @@ function renderAtividade(c=document.getElementById('main-content')){
     +'<div class="mc-sub">O sales ops liga e marca; o closer faz a reunião e boleta '+recorteEmpresaHtml()+'</div></div>'
     +'<div class="mc-ctr"><label class="at-sel"><span>Área</span>'
       +'<select onchange="window._atArea=this.value;window._atQ=Object.assign({},atQ(),{area:this.value});renderAtividade()">'
-      +optArea+'</select></label></div></div>'
+      +optArea+'</select></label>'
+      // puxar uma oportunidade e lançar a reunião (agendada ou que aconteceu) à mão
+      +'<button class="cf-b wa" style="align-self:flex-end" onclick="cfIncluir()">+ Incluir reunião</button></div></div>'
     +blocoPergunta()
     +'<div class="at-semana">'
       +'<div class="at-gran">'+AT_GRAN.map(([g,lb])=>'<button class="at-gb'+(atGran()===g?' on':'')
@@ -6572,8 +6574,7 @@ function renderTarefas(c=document.getElementById('main-content')){
     +'<div class="mc-ctr"><label class="at-sel"><span>Área</span>'
       +'<select onchange="window._atArea=this.value;renderTarefas()">'+optArea+'</select></label></div></div>'
     +'<div class="at-card"><div class="at-ct">O que está em aberto'
-      +'<span>clique numa caixa para ver os nomes e resolver ali mesmo</span>'
-      +'<button class="cf-b cf-inc" onclick="cfIncluir()">+ Incluir reunião à mão</button></div>'
+      +'<span>clique numa caixa para ver os nomes e resolver ali mesmo</span></div>'
       +'<div class="tr-grid">'+caixas+'</div>'
       +'<div class="sw-prox-nota">Um card pode aparecer em mais de uma caixa — são perguntas diferentes '
       +'sobre o mesmo atraso. <b>Prospecção não entra em nenhuma</b>: em “Ligar Cliente” e “Agendar Reunião” '
@@ -16512,7 +16513,6 @@ function renderConfirmacoes(c){
         +'<input type="date" class="cf-in" value="'+dia+'" onchange="window._cfDia=this.value||null;renderConfirmacoes()">'
         +'<button class="cf-b" onclick="window._cfDia=cfSoma(\''+dia+'\',1);renderConfirmacoes()">›</button>'
         +(dia!==hoje?'<button class="cf-b" onclick="window._cfDia=null;renderConfirmacoes()">Hoje</button>':'')+'</div>':'')
-      +'<button class="cf-b" style="margin-left:6px" onclick="cfIncluir()">+ Incluir reunião</button>'
       +(c.id==='cf-tar'?'<button class="cf-b" onclick="cfAbrir()" title="Fechar as confirmações">Fechar ✕</button>':'')
     +'</div>'
     +'<div class="cf-tabs">'+tabs.map(t=>'<button class="cf-tab'+(t[0]===aba?' on':'')+'" onclick="window._cfAba=\''+t[0]+'\';renderConfirmacoes()">'+t[1]+'</button>').join('')+'</div>'
