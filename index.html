@@ -3204,7 +3204,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261204-2030';
+const APP_VERSION='20261204-2100';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -6007,6 +6007,10 @@ const COL_REMARQUE='Remarque de reunião';
 const LIG_REMARCOU='Remarcou reunião';
 const CAMPO_REMARQUE='Remarque';          // R1 ou R2: de que reunião é o remarque
 const ehColRemarque=sc=>/remarq|remarc/.test(norm(sc||''));
+// Ajuste do diretor: um clique em Marcou que a regra tomaria por remarque, mas o card
+// tinha saído do jogo por fora do sistema. Fica no histórico: de = data/hora do clique.
+const CAMPO_AJ_MARC='Ajuste de contagem';
+const marcouAjustado=(H,h)=>H.some(x=>x&&x.campo===CAMPO_AJ_MARC&&String(x.de||'')===String(h.data||'')&&!/desfe/.test(norm(x.para||'')));
 function remarqueTipo(r){let v='';(r.historico||[]).forEach(h=>{if(h.campo===CAMPO_REMARQUE)v=h.para||''});return v==='R2'?'R2':'R1'}
 function marcacaoDeReuniao(r,addReal){
   const add=(t,data,txt,quem,inf,extra)=>{
@@ -6026,7 +6030,7 @@ function marcacaoDeReuniao(r,addReal){
     const iso=isoHist(h.data);
     if(!iso||iso<MARCOU_DESDE){remarque=false;return}
     // clique em Marcou logo depois de um no show é remarque (antes do botão Remarcou)
-    if(remarque){remarque=false;return}
+    if(remarque){remarque=false;if(!marcouAjustado(H,h))return}
     const ch=iso+'|'+norm(h.usuario||'');
     if(vistos.has(ch))return;
     const s=H.slice(i+1,i+5).find(x=>x.campo==='Status comercial');
