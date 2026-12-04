@@ -548,7 +548,10 @@ tr.bol td{background:var(--green-bg)}
 .cf-as .n{font-size:12.5px;font-weight:700}
 .cf-as .n small{display:block;font-weight:500;color:var(--muted);font-size:10.5px}
 #cf-tar .cf-top{margin-bottom:10px}
-.cf-nav{display:flex;gap:6px;align-items:center}
+.cf-nav{display:flex;gap:6px;align-items:center;margin-left:auto}
+.tr-c.cf-cx,.tr-c.cf-cx.vazia{cursor:pointer}
+.tr-c.cf-on{outline:2px solid #1F9D55;outline-offset:-2px}
+#cf-tar .cf-top{justify-content:flex-start}
 .cf-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .cf-k{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
 .cf-k.on{border-top:3px solid var(--wine)}
@@ -3196,7 +3199,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261204-1900';
+const APP_VERSION='20261204-1930';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -6549,7 +6552,7 @@ function renderTarefas(c=document.getElementById('main-content')){
   const optArea='<option value="">Todas as áreas</option>'
     +areasVis().map(([k,a])=>'<option value="'+k+'"'+(k===atArea()?' selected':'')+'>'+a.name+'</option>').join('');
   const base=tarBase();
-  const caixas=TAR_ORDEM.map(k=>{
+  const caixas=cfCaixaTarefa()+TAR_ORDEM.map(k=>{
     const T=TAREFAS[k],l=tarItens(k);
     const vol=l.reduce((s,r)=>s+tarVal(r),0);
     return '<div class="tr-c'+(l.length?'':' vazia')+'" style="--bc:'+T.cor+'"'
@@ -6563,7 +6566,6 @@ function renderTarefas(c=document.getElementById('main-content')){
       +' oportunidade'+(base.length===1?'':'s')+' no fluxo '+recorteEmpresaHtml()+'</div></div>'
     +'<div class="mc-ctr"><label class="at-sel"><span>Área</span>'
       +'<select onchange="window._atArea=this.value;renderTarefas()">'+optArea+'</select></label></div></div>'
-    +'<div class="at-card" id="cf-tar"></div>'
     +'<div class="at-card"><div class="at-ct">O que está em aberto'
       +'<span>clique numa caixa para ver os nomes e resolver ali mesmo</span></div>'
       +'<div class="tr-grid">'+caixas+'</div>'
@@ -6571,6 +6573,7 @@ function renderTarefas(c=document.getElementById('main-content')){
       +'sobre o mesmo atraso. <b>Prospecção não entra em nenhuma</b>: em “Ligar Cliente” e “Agendar Reunião” '
       +'a própria coluna já diz o que fazer.</div>'
     +'</div>'
+    +'<div class="at-card" id="cf-tar"'+(window._cfAberto?'':' style="display:none"')+'></div>'
     +'<div class="at-card"><div class="at-ct">O que você fez'
       +'<span>cada gesto registrado no sistema, somado por dia, semana e mês · clique num número para ver quais</span></div>'
       +fezQuadroHtml(USER.nome)+'</div>'
@@ -6579,7 +6582,7 @@ function renderTarefas(c=document.getElementById('main-content')){
         +'<span>o mesmo rastro, pessoa por pessoa · do mais ativo no mês para o menos</span></div>'
         +fezTimeHtml()+'</div>'
       :'');
-  try{renderConfirmacoes()}catch(e){console.warn('confirmações',e)}
+  if(window._cfAberto)try{renderConfirmacoes()}catch(e){console.warn('confirmações',e)}
 }
 
 // ══ O QUE A PESSOA FEZ ═══════════════════════════════════════════════════
@@ -16348,7 +16351,36 @@ async function cfRegistra(r,campo,alvo,desfaz){
   try{await db('PATCH','oportunidades',{historico:hist,updated_at:now.toISOString()},'id=eq.'+r.id);return true}
   catch(e){showToast('Não consegui registrar: '+e.message);return false}
 }
-const cfRefaz=()=>{if(document.getElementById('cf-tar')||curView==='d-confirma')setTimeout(()=>renderConfirmacoes(),250)};
+const cfRefaz=()=>{if(document.getElementById('cf-tar')||curView==='d-confirma')setTimeout(()=>{
+  renderConfirmacoes();
+  const cx=document.getElementById('cf-caixa');if(cx){const n=cfCaixaTarefa();if(n)cx.outerHTML=n}
+},250)};
+// ── o quadrado "Confirmar reunião" em Tarefas → O que está em aberto ──
+function cfResumoHoje(){
+  const dia=localISO(new Date()),ate=cfSomaUteis(dia,2),ets=['D-2','D-1','D0'];
+  let pend=0,tot=0,conf=0;
+  cfReunioes(dia,ate).forEach(r=>{
+    tot++;const d=isoDia(r.reuniao_data);
+    const vez=ets.filter(et=>cfDiaLembrete(d,CF_ETAPAS[et].n)<=dia).pop();
+    const c=cfConfirmou(r);if(c)conf++;
+    if(vez&&!c&&!cfEnviada(r,vez))pend++;
+  });
+  return{pend,tot,conf,ate};
+}
+function cfCaixaTarefa(){
+  let s;try{s=cfResumoHoje()}catch(e){console.warn('confirmações',e);return ''}
+  return '<div class="tr-c cf-cx'+(s.pend?'':' vazia')+(window._cfAberto?' cf-on':'')+'" id="cf-caixa" style="--bc:#1F9D55" onclick="cfAbrir()" title="Abrir as confirmações">'
+    +'<b>'+s.pend+'</b><span>Confirmar reunião</span><i>WhatsApp para o cliente 2 dias antes, 1 dia antes e no dia</i>'
+    +'<em>'+(s.tot?s.conf+' de '+s.tot+' confirmada'+(s.tot>1?'s':'')+' até '+cfCurto(s.ate):'nada aqui')+'</em></div>';
+}
+function cfAbrir(){
+  window._cfAberto=!window._cfAberto;
+  const box=document.getElementById('cf-tar');
+  if(!box){if(typeof renderTarefas==='function')renderTarefas();return}
+  box.style.display=window._cfAberto?'':'none';
+  const cx=document.getElementById('cf-caixa');if(cx)cx.classList.toggle('cf-on',!!window._cfAberto);
+  if(window._cfAberto){renderConfirmacoes(box);setTimeout(()=>box.scrollIntoView({behavior:'smooth',block:'start'}),60)}
+}
 async function cfMarcaCliente(id,et){
   const r=acharOpp(id);if(!r||cfEnviada(r,et))return;
   if(await cfRegistra(r,CAMPO_CONF,et+'|'+isoDia(r.reuniao_data)))cfRefaz();
@@ -16439,6 +16471,7 @@ function renderConfirmacoes(c){
         +'<input type="date" class="cf-in" value="'+dia+'" onchange="window._cfDia=this.value||null;renderConfirmacoes()">'
         +'<button class="cf-b" onclick="window._cfDia=cfSoma(\''+dia+'\',1);renderConfirmacoes()">›</button>'
         +(dia!==hoje?'<button class="cf-b" onclick="window._cfDia=null;renderConfirmacoes()">Hoje</button>':'')+'</div>':'')
+      +(c.id==='cf-tar'?'<button class="cf-b" onclick="cfAbrir()" title="Fechar as confirmações">Fechar ✕</button>':'')
     +'</div>'
     +'<div class="cf-tabs">'+tabs.map(t=>'<button class="cf-tab'+(t[0]===aba?' on':'')+'" onclick="window._cfAba=\''+t[0]+'\';renderConfirmacoes()">'+t[1]+'</button>').join('')+'</div>'
     +corpo;
