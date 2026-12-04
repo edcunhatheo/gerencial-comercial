@@ -3117,7 +3117,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261204-1500';
+const APP_VERSION='20261204-1530';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -4167,8 +4167,10 @@ function renderDashboard(c=document.getElementById('main-content')){
   // ── gaps ──
   const gTopou=top.filter(r=>daysSince(getLastMoveDate(r))>5);
   const gABol=aBol.filter(r=>daysSince(getLastMoveDate(r))>3);
-  const gParado=pipeAberto.filter(r=>daysSince(getLastMoveDate(r))>7);
-  const gTarefa=pipeAberto.filter(r=>r.todo_data&&r.todo_data<P.hoje);
+  // Agendar Reunião fica fora: é a fila do Sales Ops, não um card parado
+  const gSemAgendar=pipeAberto.filter(r=>norm(r.sc||'')!=='agendar reuniao');
+  const gParado=gSemAgendar.filter(r=>daysSince(getLastMoveDate(r))>7);
+  const gTarefa=gSemAgendar.filter(r=>r.todo_data&&r.todo_data<P.hoje);
   // ── por área ──
   const areas=areasVis().filter(([ak])=>!s.area||ak===s.area).map(([ak,a])=>{
     const rs=base.filter(r=>r.area===ak), at=rs.filter(r=>!arquivada(r));
