@@ -519,6 +519,35 @@ tr.bol td{background:var(--green-bg)}
   background:var(--surf2);color:var(--text);width:100%}
 .gs-f input:focus{border-color:var(--wine);outline:none;background:var(--card)}
 .gs-nota{font-size:11.5px;color:var(--muted);margin-top:11px}
+.gs-f.cf-um{grid-template-columns:1fr;margin-top:10px}
+/* ══ CONFIRMAÇÕES (WhatsApp do sales ops) ══ */
+.cf-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.cf-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.cf-tab{font-size:12px;font-weight:700;padding:6px 12px;border:1px solid var(--border);border-radius:3px;background:var(--card);color:var(--muted);cursor:pointer}
+.cf-tab.on{background:var(--wine);border-color:var(--wine);color:#fff}
+.cf-sec{margin-bottom:18px}
+.cf-h{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.cf-h b{color:var(--text)}
+.cf-li{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--border-l);border-radius:3px;margin-bottom:6px;background:var(--card);flex-wrap:wrap}
+.cf-li.ok{opacity:.62}
+.cf-hr{font-weight:800;font-size:13px;min-width:44px}
+.cf-cli{flex:1;min-width:160px}
+.cf-cli b{font-size:13px;cursor:pointer}
+.cf-cli div{font-size:11px;color:var(--muted)}
+.cf-tag{font-size:10px;font-weight:800;padding:2px 7px;border-radius:10px;background:var(--surf2);color:var(--muted);white-space:nowrap}
+.cf-tag.d2{background:#EEF2FF;color:#3730A3}.cf-tag.d1{background:#FEF3C7;color:#92400E}.cf-tag.d0{background:#DCFCE7;color:#166534}
+.cf-tag.at{background:var(--red-bg);color:var(--red)}
+.cf-wa{font-size:12px;font-weight:700;padding:6px 11px;border-radius:3px;background:#1F9D55;color:#fff!important;text-decoration:none;white-space:nowrap;border:none;cursor:pointer}
+.cf-wa.sec{background:var(--card);color:var(--text)!important;border:1px solid var(--border)}
+.cf-ok{font-size:11px;font-weight:800;color:var(--green);white-space:nowrap}
+.cf-in{font-size:12px;padding:5px 8px;border:1px solid var(--border);border-radius:3px;background:var(--surf2);color:var(--text);min-width:0}
+.cf-vazio{font-size:12px;color:var(--muted-l);padding:8px 2px}
+.cf-nota{font-size:11.5px;color:var(--muted);line-height:1.55;background:var(--surf2);border:1px dashed var(--border);border-radius:3px;padding:10px 12px;margin-bottom:14px}
+.cf-pre{white-space:pre-wrap;font-size:11.5px;color:var(--muted);background:var(--surf2);border-radius:3px;padding:8px 10px;margin-top:6px;width:100%}
+.cf-as{display:grid;grid-template-columns:minmax(140px,1.2fr) minmax(150px,1.4fr) minmax(120px,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border-l)}
+.cf-as .n{font-size:12.5px;font-weight:700}
+.cf-as .n small{display:block;font-weight:500;color:var(--muted);font-size:10.5px}
+@media(max-width:640px){.cf-as{grid-template-columns:1fr 1fr}.cf-as .n{grid-column:1/-1}}
 .gs-opts{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
 .gs-opt{border:1px solid var(--gc);background:transparent;color:var(--gc);border-radius:3px;
   padding:10px 8px;font-size:12px;font-weight:700;cursor:pointer;transition:background .12s,color .12s}
@@ -3117,7 +3146,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261204-1530';
+const APP_VERSION='20261204-1700';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -3863,10 +3892,10 @@ let curView='';
 function buildNav(){
   const isDiretor=USER.perfil==='diretor';
   const tabs=isDiretor
-    ?[['d-dash','Dashboard','painel'],['d-daily','Daily','daily'],['d-ativ','Atividade','ativ'],['d-semana','A semana','semana'],['d-tarefas','Tarefas','tarefas'],['d-guia','Guia do dia','guia'],['d-investor','Investor','carteira'],['d-agenda','Agenda','agenda'],['d-historico','Histórico','hist'],['d-upload','Upload','upload'],['d-usuarios','Usuários','usuar']]
+    ?[['d-dash','Dashboard','painel'],['d-daily','Daily','daily'],['d-ativ','Atividade','ativ'],['d-semana','A semana','semana'],['d-tarefas','Tarefas','tarefas'],['d-guia','Guia do dia','guia'],['d-investor','Investor','carteira'],['d-agenda','Agenda','agenda'],['d-confirma','Confirmações','agenda'],['d-historico','Histórico','hist'],['d-upload','Upload','upload'],['d-usuarios','Usuários','usuar']]
     :USER.perfil==='head'
-    ?[['d-dash','Dashboard','painel'],['d-ativ','Atividade','ativ'],['d-tarefas','Tarefas','tarefas'],['d-guia','Guia do dia','guia'],['d-agenda','Agenda','agenda'],['d-historico','Histórico','hist'],['a-upload','Subir planilha','upload'],['a-dash','Meu painel','painel']]
-    :[['d-dash','Dashboard','painel'],['a-opps','Guia do dia','guia'],['d-tarefas','Tarefas','tarefas'],['d-ativ','Atividade','ativ'],['d-agenda','Agenda','agenda'],['d-metas','Metas','metas'],['d-historico','Histórico','hist'],['a-upload','Subir planilha','upload'],['a-dash','Meu painel','painel']];
+    ?[['d-dash','Dashboard','painel'],['d-ativ','Atividade','ativ'],['d-tarefas','Tarefas','tarefas'],['d-guia','Guia do dia','guia'],['d-agenda','Agenda','agenda'],['d-confirma','Confirmações','agenda'],['d-historico','Histórico','hist'],['a-upload','Subir planilha','upload'],['a-dash','Meu painel','painel']]
+    :[['d-dash','Dashboard','painel'],['a-opps','Guia do dia','guia'],['d-tarefas','Tarefas','tarefas'],['d-ativ','Atividade','ativ'],['d-agenda','Agenda','agenda'],['d-confirma','Confirmações','agenda'],['d-metas','Metas','metas'],['d-historico','Histórico','hist'],['a-upload','Subir planilha','upload'],['a-dash','Meu painel','painel']];
   // líder de corretores parceiros: a aba Investor é o time dele; o diretor vê os três times
   if(ehLiderParceiros()){const i=tabs.findIndex(t=>t[0]==='d-guia'||t[0]==='a-opps');tabs.splice(i+1,0,['d-equipe','Investor','carteira'])}
   else if(isDiretor){const i=tabs.findIndex(t=>t[0]==='d-investor');tabs.splice(i+1,0,['d-equipe','Times parceiros','usuar'])}
@@ -3909,6 +3938,7 @@ function renderCurView(){
   else if(v==='d-investor')renderInvestor(c);
   else if(v==='d-semana')renderSemana(c);
   else if(v==='d-agenda')renderAgendaExterna(c);
+  else if(v==='d-confirma')renderConfirmacoes(c);
   else if(v==='d-historico')renderHistorico(c);
   else if(v==='a-opps'){renderAssessorOpps(c);um1Injeta(c)}
   else if(v==='a-upload')renderTeamUpload(c);
@@ -13641,6 +13671,9 @@ function abrirCaixaMarcar(id,remarque,destinoArrasto){
     '<div class="gs-f"><label><span>Data da reunião</span>'
       +'<input type="date" id="gs-data" value="'+(isoDia(r.reuniao_data)||'')+'"></label>'
     +'<label><span>Hora</span><input type="time" id="gs-hora" value="'+(horaReuniao(r)||'')+'"></label></div>'
+    // sem o WhatsApp do cliente não tem confirmação: é obrigatório ao marcar
+    +'<div class="gs-f cf-um"><label><span>WhatsApp do cliente (obrigatório)</span>'
+      +'<input id="gs-wpp" inputmode="tel" placeholder="(11) 99999-9999" value="'+cfFoneBonito(wppCliente(r))+'"></label></div>'
     +'<div class="gs-nota">Ao salvar, o card vai para <b>'+destino+'</b>'
       +(rem?'. É um remarque: <b>não conta</b> como reunião marcada.':' e a reunião conta como marcada hoje.')+'</div>'
     +'<div class="gs-acoes"><button class="btn" onclick="closeModal(\'gesto\')">Cancelar</button>'
@@ -13654,6 +13687,9 @@ async function salvarMarcacao(id,remarque){
   const data=(document.getElementById('gs-data')||{}).value||'';
   const hora=(document.getElementById('gs-hora')||{}).value||'';
   if(!data){showToast('Ponha a data da reunião');return}
+  const wpp=wppNum((document.getElementById('gs-wpp')||{}).value||'');
+  if(!wpp){showToast('Ponha o WhatsApp do cliente (com DDD) — sem ele não dá para confirmar a reunião');
+    try{document.getElementById('gs-wpp').focus()}catch(e){}return}
   const arrasto=window._mkArrasto||'';window._mkArrasto='';
   const destino=arrasto||destinoDaMarcacao(r);
   const now=new Date();
@@ -13666,15 +13702,18 @@ async function salvarMarcacao(id,remarque){
     {campo:'Reunião marcada',de:isoDia(r.reuniao_data)||'',para:data,usuario:USER.nome,data:ds},
     {campo:'Status comercial',de:r.sc||'',para:destino,usuario:USER.nome,data:ds}];
   if(hora&&hora!==horaReuniao(r))hist.push({campo:CAMPO_HORA,de:horaReuniao(r),para:hora,usuario:USER.nome,data:ds});
+  const wppAntes=wppNum(wppGravado(r));
+  if(wpp!==wppAntes)hist.push({campo:CAMPO_WPP,de:wppAntes,para:wpp,usuario:USER.nome,data:ds});
   r.historico=hist;
   try{await db('PATCH','oportunidades',{historico:hist,reuniao_data:data,sc:destino,
     updated_at:now.toISOString()},'id=eq.'+r.id)}
   catch(e){showToast('Não consegui salvar: '+e.message);return}
-  closeModal('gesto');
   await loadData();renderCurView();
   showToast('Reunião de '+(r.cliente||'')+(rem?' remarcada':' marcada')+' para '+brData(data)+(hora?' às '+hora:'')+' — card em '+destino,true);
-  // com agenda ligada, o evento vai junto
+  // com agenda ligada, o evento vai junto (closer + assessor convidados)
   try{if(typeof sincronizarAgenda==='function')sincronizarAgenda(id);}catch(e){}
+  // e o cliente já recebe a mensagem: a caixa vira o "próximo passo"
+  cfPosMarcacao(id,rem);
 }
 // ── O GESTO DO CLOSER ──
 // "Aconteceu" não fecha nada sozinho: o closer diz o que a reunião virou.
@@ -15848,7 +15887,8 @@ function linkAgenda(r){
     +'&details='+encodeURIComponent(det)
     // sem a chave, o evento nasce na conta logada no navegador; convidar o closer
     // é o que garante que a reunião caia também na agenda DELE
-    +(c.email?'&add='+encodeURIComponent(c.email):'')
+    // closer e assessor entram juntos como convidados
+    +(convidadosDaReuniao(r).length?'&add='+encodeURIComponent(convidadosDaReuniao(r).join(',')):'')
     +'&ctz=America/Sao_Paulo';
 }
 // ══ CRIAR O EVENTO SOZINHO ══
@@ -15867,6 +15907,15 @@ function closerDaReuniao(r){
   const nome=(r&&(r.responsavel||r.assessor))||'';
   return{nome,email:agendaDe(nome)};
 }
+// quem é convidado: o closer e o assessor do card (e-mail do Usuários ou do cadastro de assessores)
+function convidadosDaReuniao(r){
+  const out=[];
+  const add=e=>{e=String(e||'').trim().toLowerCase();if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)&&!out.includes(e))out.push(e)};
+  add(closerDaReuniao(r).email);
+  if(r&&r.responsavel)add(agendaDe(r.responsavel)||contatoAssessor(r.responsavel).email);
+  if(r&&r.assessor)add(agendaDe(r.assessor)||contatoAssessor(r.assessor).email);
+  return out;
+}
 function donoDaReuniao(r){
   const c=closerDaReuniao(r);
   return c.email||agendaDe(USER.nome)||'primary';
@@ -15875,10 +15924,10 @@ function corpoDoEvento(r){
   const d=isoDia(r.reuniao_data);
   const h=horaReuniao(r)||'13:00';
   const fimH=String((+h.slice(0,2)+1)%24).padStart(2,'0')+':'+h.slice(3,5);
-  const c=closerDaReuniao(r);
+  const conv=convidadosDaReuniao(r);
   return{
     summary:(r.cliente||'Cliente')+(r.assessor?' - AI '+r.assessor:''),
-    attendees:c.email?[{email:c.email}]:undefined,
+    attendees:conv.length?conv.map(email=>({email})):undefined,
     description:'Oportunidade do Gerencial Comercial\n'+((AREAS[r.area]||{}).name||r.area)
       +(r.produto?' · '+r.produto:'')+'\nVolume: '+(fmt(r.atual||r.pipe)||'—')
       +(r.todo?'\nPróximo passo: '+r.todo:'')+'\n[GC:'+r.id+']',
@@ -16053,6 +16102,333 @@ async function salvarChaveGoogle(){
   if(!v){showToast('Cole o ID do cliente');return}
   try{await confSet('google_client_id',v);showToast('Chave salva — agora dá para conectar a agenda',true);renderCurView();}
   catch(e){showToast('Erro: '+e.message)}
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// CONFIRMAÇÕES — o WhatsApp do sales ops
+// Mandar sozinho exige API paga de WhatsApp. Aqui o sistema monta a mensagem
+// pronta e abre o WhatsApp do celular/computador do sales ops com 1 clique:
+// ele só aperta enviar. O clique fica registrado no card.
+//  · cliente: ao marcar, 2 dias antes, 1 dia antes e no dia
+//  · assessor: resumo do dia (reuniões dele, com área) e agenda da semana
+// ══════════════════════════════════════════════════════════════════════
+const CAMPO_WPP='WhatsApp do cliente';
+const CAMPO_CONF='Confirmação enviada';      // para: "D-2|2026-12-08" (etapa|data da reunião)
+const AREA_ASS_CONTATO='ass_contato';         // metas: assessor=nome, produto=JSON{email,wpp}
+const AREA_ASS_ENVIO='ass_envio';             // metas: assessor=nome, produto="dia|2026-12-04" ou "sem|2026-12-08"
+const CF_DIAS=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const CF_ETAPAS={
+  'D-2':{rot:'2 dias antes',cls:'d2',n:2},
+  'D-1':{rot:'1 dia antes', cls:'d1',n:1},
+  'D0': {rot:'no dia',      cls:'d0',n:0}
+};
+const cfEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cfDate=iso=>{const p=String(iso||'').split('-').map(Number);return new Date(p[0],(p[1]||1)-1,p[2]||1)};
+const cfSoma=(iso,n)=>{const d=cfDate(iso);d.setDate(d.getDate()+n);return localISO(d)};
+const cfDiaSem=iso=>CF_DIAS[cfDate(iso).getDay()];
+const cfCurto=iso=>brData(iso).slice(0,5);
+const cfReuN=n=>n>1?'reuniões':'reunião';
+
+// ── telefone ──
+// só dígitos, com 55 na frente; '' se não parece um celular/fixo brasileiro
+function wppNum(s){
+  let d=String(s||'').replace(/\D/g,'');
+  if(d.startsWith('00'))d=d.slice(2);
+  if(d.length===10||d.length===11)d='55'+d;
+  return (d.length>=12&&d.length<=13)?d:'';
+}
+function cfFoneBonito(n){
+  const d=wppNum(n);if(!d)return String(n||'');
+  const l=d.slice(2);
+  return '('+l.slice(0,2)+') '+(l.length===11?l.slice(2,7)+'-'+l.slice(7):l.slice(2,6)+'-'+l.slice(6));
+}
+function wppGravado(r){let v='';(r&&r.historico||[]).forEach(h=>{if(h&&h.campo===CAMPO_WPP)v=String(h.para||'')});return v}
+// o gravado no card; na falta, o telefone que alguém escreveu na observação
+function wppCliente(r){
+  const g=wppNum(wppGravado(r));if(g)return g;
+  const m=String((r&&r.obs)||'').match(/(?:\+?55[\s.-]*)?\(?\d{2}\)?[\s.-]*9?\s?\d{4}[\s.-]?\d{4}/);
+  return m?wppNum(m[0]):'';
+}
+const linkWpp=(num,txt)=>'https://wa.me/'+(wppNum(num)||'')+'?text='+encodeURIComponent(txt||'');
+
+// ── cadastro de assessores (e-mail da agenda + WhatsApp) ──
+function contatosAssessores(){
+  const m={};
+  (METAS_RAW||[]).filter(x=>x.area===AREA_ASS_CONTATO).forEach(x=>{
+    let j={};try{j=JSON.parse(x.produto||'{}')}catch(e){}
+    m[norm(x.assessor)]={id:x.id,nome:x.assessor,email:j.email||'',wpp:j.wpp||''};
+  });
+  return m;
+}
+function contatoAssessor(nome){
+  const k=norm(nome||'');if(!k)return{email:'',wpp:''};
+  const c=contatosAssessores()[k];
+  if(c)return c;
+  // quem é usuário do sistema já tem e-mail de agenda
+  return{email:agendaDe(nome)||'',wpp:''};
+}
+async function salvaContatoAssessor(nome,email,wpp){
+  email=String(email||'').trim().toLowerCase();wpp=wppNum(wpp);
+  if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){showToast('E-mail inválido para '+nome);return false}
+  const ex=contatosAssessores()[norm(nome)];
+  const produto=JSON.stringify({email,wpp});
+  try{
+    if(ex)await db('PATCH','metas',{produto},'id=eq.'+ex.id);
+    else{
+      const nova={mes:MES_COLUNA,assessor:nome,area:AREA_ASS_CONTATO,produto,meta_valor:1};
+      const res=await db('POST','metas',nova);
+      (METAS_RAW=METAS_RAW||[]).push(normalizaMeta(Object.assign(nova,(Array.isArray(res)&&res[0])||{id:'tmp'+Date.now()})));
+    }
+    if(ex){const m=(METAS_RAW||[]).find(x=>x.id===ex.id);if(m)m.produto=produto}
+    return true;
+  }catch(e){showToast('Não consegui salvar '+nome+': '+e.message);return false}
+}
+async function cfSalvaAss(i){
+  const nome=(window._cfAssNomes||[])[i];if(!nome)return;
+  const em=(document.getElementById('cfae-'+i)||{}).value||'';
+  const wp=(document.getElementById('cfaw-'+i)||{}).value||'';
+  if(String(wp).trim()&&!wppNum(wp)){showToast('WhatsApp de '+nome+' precisa ter DDD + número');return}
+  if(await salvaContatoAssessor(nome,em,wp)){showToast('Contato de '+nome+' salvo',true);renderConfirmacoes()}
+}
+
+// ── as reuniões ──
+function cfReunioes(de,ate){
+  const base=(typeof OPPS_ALL!=='undefined'&&OPPS_ALL&&OPPS_ALL.length?OPPS_ALL:OPPS);
+  return base.filter(r=>{
+    if(arquivada(r)||isB(r)||isPerdida(r))return false;
+    if(scFunil(r.sc)!==norm('Reunião Agendada'))return false;
+    const d=isoDia(r.reuniao_data);
+    return d&&d>=de&&d<=ate;
+  }).sort((a,b)=>(isoDia(a.reuniao_data)+(horaReuniao(a)||'99')).localeCompare(isoDia(b.reuniao_data)+(horaReuniao(b)||'99')));
+}
+// dia em que cada lembrete sai: fim de semana puxa para a sexta
+function cfDiaLembrete(dReu,n){
+  const d=cfDate(dReu);d.setDate(d.getDate()-n);
+  if(n>0){if(d.getDay()===6)d.setDate(d.getDate()-1);else if(d.getDay()===0)d.setDate(d.getDate()-2)}
+  return localISO(d);
+}
+function cfEnviada(r,et){
+  const alvo=et+'|'+isoDia(r.reuniao_data);
+  return (r.historico||[]).some(h=>h&&h.campo===CAMPO_CONF&&String(h.para||'')===alvo);
+}
+const cfPrimeiro=s=>{const p=String(s||'').trim().split(/\s+/)[0]||'';return p?p.charAt(0).toUpperCase()+p.slice(1).toLowerCase():''};
+function cfMsgCliente(r,et){
+  const d=isoDia(r.reuniao_data),h=horaReuniao(r);
+  const oi='Olá'+(cfPrimeiro(r.cliente)?', '+cfPrimeiro(r.cliente):'')+'! Tudo bem? Aqui é '+cfPrimeiro(USER.nome)+'.';
+  const com=r.responsavel?' com '+r.responsavel:'';
+  const quando=cfDiaSem(d)+', '+cfCurto(d)+(h?', às '+h:'');
+  if(et==='marcou')return oi+'\n\nSua reunião'+com+' ficou marcada para '+quando+'. Qualquer coisa, é só me chamar por aqui.';
+  if(et==='D-2')return oi+'\n\nPassando para confirmar sua reunião'+com+' na '+quando+'. Podemos confirmar?';
+  if(et==='D-1')return oi+'\n\nLembrando que amanhã ('+quando+') temos sua reunião'+com+'. Está confirmada?';
+  return oi+'\n\nHoje'+(h?' às '+h:'')+' é a sua reunião'+com+'. Até já!';
+}
+function cfLinhaReu(r,comDia){
+  const d=isoDia(r.reuniao_data),h=horaReuniao(r)||'--:--';
+  const area=(AREAS[r.area]||{}).name||r.area||'';
+  return '• '+(comDia?cfDiaSem(d).slice(0,3)+' '+cfCurto(d)+' ':'')+h+' — '+(r.cliente||'Cliente')
+    +(r.responsavel?' com '+r.responsavel:'')+(area?' ('+area+(r.produto?' · '+r.produto:'')+')':'');
+}
+function cfMsgDia(nome,lista,dia){
+  return 'Bom dia, '+cfPrimeiro(nome)+'! Suas reuniões de hoje, '+cfDiaSem(dia)+' '+cfCurto(dia)+':\n\n'
+    +lista.map(r=>cfLinhaReu(r,false)).join('\n')+'\n\nQualquer mudança te aviso por aqui.';
+}
+function cfMsgSemana(nome,lista,de,ate){
+  const porDia={};lista.forEach(r=>{const d=isoDia(r.reuniao_data);(porDia[d]=porDia[d]||[]).push(r)});
+  return 'Olá, '+cfPrimeiro(nome)+'! Sua agenda da semana com os closers ('+cfCurto(de)+' a '+cfCurto(ate)+'):\n\n'
+    +Object.keys(porDia).sort().map(d=>cfDiaSem(d).charAt(0).toUpperCase()+cfDiaSem(d).slice(1)+' '+cfCurto(d)+'\n'
+      +porDia[d].map(r=>cfLinhaReu(r,false)).join('\n')).join('\n\n')
+    +'\n\nTotal: '+lista.length+' '+cfReuN(lista.length)+'. Qualquer mudança te aviso por aqui.';
+}
+
+// ── registrar o envio ──
+async function cfMarcaCliente(id,et){
+  const r=acharOpp(id);if(!r||cfEnviada(r,et))return;
+  const now=new Date();
+  const ds=now.toLocaleDateString('pt-BR')+' '+now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const hist=[...(r.historico||[]),{campo:CAMPO_CONF,de:'',para:et+'|'+isoDia(r.reuniao_data),usuario:USER.nome,data:ds}];
+  r.historico=hist;
+  try{await db('PATCH','oportunidades',{historico:hist,updated_at:now.toISOString()},'id=eq.'+r.id)}
+  catch(e){showToast('Abri o WhatsApp, mas não consegui registrar: '+e.message);return}
+  if(curView==='d-confirma')setTimeout(()=>renderConfirmacoes(),300);
+}
+function cfEnvioFeito(nome,chave){
+  return (METAS_RAW||[]).some(x=>x.area===AREA_ASS_ENVIO&&norm(x.assessor)===norm(nome)&&String(x.produto||'')===chave);
+}
+async function cfMarcaAss(i,chave){
+  const nome=(window._cfAssEnvio||[])[i];if(!nome||cfEnvioFeito(nome,chave))return;
+  const nova={mes:localISO(new Date()).slice(0,7),assessor:nome,area:AREA_ASS_ENVIO,produto:chave,meta_valor:1};
+  try{const res=await db('POST','metas',nova);
+    (METAS_RAW=METAS_RAW||[]).push(normalizaMeta(Object.assign(nova,(Array.isArray(res)&&res[0])||{id:'tmp'+Date.now()})));
+  }catch(e){showToast('Abri o WhatsApp, mas não consegui registrar: '+e.message);return}
+  setTimeout(()=>renderConfirmacoes(),300);
+}
+async function cfSalvaFone(id){
+  const r=acharOpp(id);if(!r)return;
+  const v=wppNum((document.getElementById('cff-'+id)||{}).value||'');
+  if(!v){showToast('Ponha o WhatsApp com DDD');return}
+  const now=new Date();
+  const ds=now.toLocaleDateString('pt-BR')+' '+now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const hist=[...(r.historico||[]),{campo:CAMPO_WPP,de:wppNum(wppGravado(r)),para:v,usuario:USER.nome,data:ds}];
+  r.historico=hist;
+  try{await db('PATCH','oportunidades',{historico:hist,updated_at:now.toISOString()},'id=eq.'+r.id)}
+  catch(e){showToast('Não consegui salvar: '+e.message);return}
+  showToast('WhatsApp de '+(r.cliente||'cliente')+' salvo',true);renderConfirmacoes();
+}
+
+// ── depois de marcar: a caixa vira o próximo passo ──
+function cfPosMarcacao(id,rem){
+  const r=acharOpp(id);if(!r){closeModal('gesto');return}
+  const num=wppCliente(r);
+  const conv=convidadosDaReuniao(r);
+  const faltaAss=r.assessor&&!(agendaDe(r.assessor)||contatoAssessor(r.assessor).email);
+  document.getElementById('gs-title').textContent=(rem?'Remarcada':'Marcada')+' — '+(r.cliente||'cliente')+' · '+quandoReuniao(r);
+  document.getElementById('gs-body').innerHTML=
+    '<div class="gs-nota" style="margin-top:0">Agora manda a confirmação para o cliente (abre o WhatsApp com a mensagem pronta — é só enviar):</div>'
+    +'<div class="cf-pre">'+cfEsc(cfMsgCliente(r,'marcou'))+'</div>'
+    +'<div class="gs-nota">Agenda: '+(conv.length?'convite para <b>'+cfEsc(conv.join(', '))+'</b>':'ninguém com e-mail cadastrado')
+      +(faltaAss?'<br>⚠ O assessor <b>'+cfEsc(r.assessor)+'</b> não tem e-mail — cadastre em <b>Confirmações → Assessores</b> para ele receber o convite.':'')+'</div>'
+    +'<div class="gs-acoes"><button class="btn" onclick="closeModal(\'gesto\')">Fechar</button>'
+      +(agendaConectada()?'':'<button class="btn" onclick="mandarParaAgenda(\''+id+'\')">Pôr na agenda</button>')
+      +(num?'<a class="cf-wa" target="_blank" rel="noopener" href="'+linkWpp(num,cfMsgCliente(r,'marcou'))+'" onclick="cfMarcaCliente(\''+id+'\',\'marcou\');setTimeout(()=>closeModal(\'gesto\'),200)">WhatsApp para o cliente</a>':'')
+    +'</div>';
+  document.getElementById('modal-gesto').style.display='flex';
+}
+
+// ── a tela ──
+function cfSemana(ref){
+  const d=cfDate(ref||localISO(new Date()));
+  const dow=d.getDay();
+  d.setDate(d.getDate()-((dow+6)%7));
+  const seg=localISO(d);
+  return [seg,cfSoma(seg,6)];
+}
+function renderConfirmacoes(c=document.getElementById('main-content')){
+  if(!c)return;
+  const hoje=localISO(new Date());
+  const dia=window._cfDia||hoje;
+  const aba=window._cfAba||'cli';
+  const tabs=[['cli','Confirmar com clientes'],['dia','Resumo do dia p/ assessores'],['sem','Agenda da semana p/ assessores'],['ass','Assessores']];
+  let corpo='';
+  if(aba==='cli')corpo=cfTelaClientes(dia,hoje);
+  else if(aba==='dia')corpo=cfTelaDia(dia);
+  else if(aba==='sem')corpo=cfTelaSemana();
+  else corpo=cfTelaAssessores();
+  c.innerHTML='<div class="cf-top"><div><div class="section-label" style="margin:0;border:none;padding:0">Confirmações</div>'
+      +'<div style="font-size:11px;color:var(--muted)">mensagens prontas no WhatsApp do sales ops — 1 clique abre, você só aperta enviar</div></div>'
+      +(aba==='cli'||aba==='dia'?'<div style="display:flex;gap:6px;align-items:center">'
+        +'<button class="btn sm" onclick="window._cfDia=cfSoma(\''+dia+'\',-1);renderConfirmacoes()">‹</button>'
+        +'<input type="date" class="cf-in" value="'+dia+'" onchange="window._cfDia=this.value||null;renderConfirmacoes()">'
+        +'<button class="btn sm" onclick="window._cfDia=cfSoma(\''+dia+'\',1);renderConfirmacoes()">›</button>'
+        +(dia!==hoje?'<button class="btn sm" onclick="window._cfDia=null;renderConfirmacoes()">Hoje</button>':'')+'</div>':'')
+    +'</div>'
+    +'<div class="cf-tabs">'+tabs.map(t=>'<button class="cf-tab'+(t[0]===aba?' on':'')+'" onclick="window._cfAba=\''+t[0]+'\';renderConfirmacoes()">'+t[1]+'</button>').join('')+'</div>'
+    +corpo;
+}
+function cfTelaClientes(dia,hoje){
+  // tudo que tem reunião dos próximos dias e lembrete caindo neste dia (ou atrasado, se for hoje)
+  const lista=cfReunioes(dia,cfSoma(dia,5));
+  const grupos={'D0':[],'D-1':[],'D-2':[],'at':[]};
+  lista.forEach(r=>{
+    const d=isoDia(r.reuniao_data);
+    Object.keys(CF_ETAPAS).forEach(et=>{
+      const quando=cfDiaLembrete(d,CF_ETAPAS[et].n);
+      if(quando===dia)grupos[et].push({r,et});
+      else if(dia===hoje&&quando<dia&&d>=dia&&!cfEnviada(r,et)&&
+        // atrasado só a etapa mais recente que ainda faz sentido
+        !Object.keys(CF_ETAPAS).some(e2=>CF_ETAPAS[e2].n<CF_ETAPAS[et].n&&cfDiaLembrete(d,CF_ETAPAS[e2].n)<=dia))
+        grupos.at.push({r,et});
+    });
+  });
+  const semFone=lista.filter(r=>!wppCliente(r)).length;
+  const item=({r,et},atras)=>{
+    const E=CF_ETAPAS[et],num=wppCliente(r),ok=cfEnviada(r,et);
+    const d=isoDia(r.reuniao_data);
+    return '<div class="cf-li'+(ok?' ok':'')+'">'
+      +'<div class="cf-hr">'+(horaReuniao(r)||'--:--')+'</div>'
+      +'<div class="cf-cli"><b onclick="openEdit(\''+r.id+'\')">'+cfEsc(r.cliente||'Cliente')+'</b>'
+        +'<div>'+cfDiaSem(d)+' '+cfCurto(d)+(r.responsavel?' · closer '+cfEsc(r.responsavel):'')+(r.assessor?' · AI '+cfEsc(r.assessor):'')
+        +' · '+cfEsc((AREAS[r.area]||{}).name||r.area||'')+(num?' · '+cfFoneBonito(num):'')+'</div></div>'
+      +'<span class="cf-tag '+(atras?'at':E.cls)+'">'+(atras?'atrasada · ':'')+E.rot+'</span>'
+      +(ok?'<span class="cf-ok">✓ enviada</span>'
+        :num?'<a class="cf-wa" target="_blank" rel="noopener" href="'+linkWpp(num,cfMsgCliente(r,et))+'" onclick="cfMarcaCliente(\''+r.id+'\',\''+et+'\')">WhatsApp</a>'
+        :'<input class="cf-in" id="cff-'+r.id+'" inputmode="tel" placeholder="WhatsApp (DDD)" style="width:150px"><button class="cf-wa sec" onclick="cfSalvaFone(\''+r.id+'\')">Salvar</button>')
+      +'</div>';
+  };
+  const sec=(tit,arr,atras)=>'<div class="cf-sec"><div class="cf-h">'+tit+' <b>'+arr.filter(x=>!cfEnviada(x.r,x.et)).length+' a enviar</b></div>'
+    +(arr.length?arr.map(x=>item(x,atras)).join(''):'<div class="cf-vazio">Nada para este dia.</div>')+'</div>';
+  return (semFone?'<div class="cf-nota">⚠ '+semFone+' '+cfReuN(semFone)+' dos próximos dias sem WhatsApp do cliente. Preencha na linha (a partir de agora ele é obrigatório ao marcar).</div>':'')
+    +(grupos.at.length?sec('Atrasadas',grupos.at,true):'')
+    +sec('Reunião hoje — confirmar no dia',grupos['D0'])
+    +sec('Reunião amanhã — 1 dia antes',grupos['D-1'])
+    +sec('Daqui a 2 dias — 2 dias antes',grupos['D-2'])
+    +'<div class="cf-nota">Sábado e domingo não tem lembrete: quando a data cai no fim de semana, ele aparece na sexta.</div>';
+}
+// agrupa por assessor (o AI do card)
+function cfPorAssessor(lista){
+  const m={};
+  lista.forEach(r=>{const n=String(r.assessor||'').trim();if(!n)return;(m[norm(n)]=m[norm(n)]||{nome:n,l:[]}).l.push(r)});
+  return Object.values(m).sort((a,b)=>a.nome.localeCompare(b.nome));
+}
+function cfBlocoAss(grupos,chave,msg,vazio){
+  window._cfAssEnvio=grupos.map(g=>g.nome);
+  if(!grupos.length)return '<div class="cf-vazio">'+vazio+'</div>';
+  return grupos.map((g,i)=>{
+    const ct=contatoAssessor(g.nome),feito=cfEnvioFeito(g.nome,chave),txt=msg(g);
+    return '<div class="cf-li'+(feito?' ok':'')+'" style="align-items:flex-start">'
+      +'<div class="cf-cli"><b>'+cfEsc(g.nome)+'</b><div>'+g.l.length+' '+cfReuN(g.l.length)
+        +(ct.wpp?' · '+cfFoneBonito(ct.wpp):' · sem WhatsApp cadastrado')+'</div>'
+        +'<div class="cf-pre">'+cfEsc(txt)+'</div></div>'
+      +'<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">'
+        +(feito?'<span class="cf-ok">✓ enviado</span>':'')
+        +(ct.wpp?'<a class="cf-wa" target="_blank" rel="noopener" href="'+linkWpp(ct.wpp,txt)+'" onclick="cfMarcaAss('+i+',\''+chave+'\')">WhatsApp</a>'
+          :'<button class="cf-wa sec" onclick="window._cfAba=\'ass\';renderConfirmacoes()">Cadastrar WhatsApp</button>')
+        +(ct.email?'<a class="cf-wa sec" href="mailto:'+encodeURIComponent(ct.email)+'?subject='+encodeURIComponent(chave.startsWith('sem')?'Sua agenda da semana':'Suas reuniões de hoje')
+          +'&body='+encodeURIComponent(txt)+'" onclick="cfMarcaAss('+i+',\''+chave+'\')">E-mail</a>':'')
+      +'</div></div>';
+  }).join('');
+}
+function cfTelaDia(dia){
+  const g=cfPorAssessor(cfReunioes(dia,dia));
+  return '<div class="cf-nota">Mande de manhã: cada assessor recebe as reuniões dele do dia, com horário, closer e área.</div>'
+    +cfBlocoAss(g,'dia|'+dia,x=>cfMsgDia(x.nome,x.l,dia),'Nenhuma reunião com assessor neste dia.');
+}
+function cfTelaSemana(){
+  const hoje=localISO(new Date());
+  // de sexta em diante, o padrão é a semana que vem
+  const ref=window._cfSem||(cfDate(hoje).getDay()>=5||cfDate(hoje).getDay()===0?cfSoma(cfSemana(hoje)[0],7):hoje);
+  const [de,ate]=cfSemana(ref);
+  const g=cfPorAssessor(cfReunioes(de,ate));
+  return '<div class="cf-top" style="margin-bottom:10px"><div class="cf-h" style="margin:0">Semana de <b>'+brData(de)+'</b> a <b>'+brData(ate)+'</b></div>'
+      +'<div style="display:flex;gap:6px"><button class="btn sm" onclick="window._cfSem=cfSoma(\''+de+'\',-7);renderConfirmacoes()">‹ Semana</button>'
+      +'<button class="btn sm" onclick="window._cfSem=cfSoma(\''+de+'\',7);renderConfirmacoes()">Semana ›</button></div></div>'
+    +'<div class="cf-nota">Uma vez por semana (sexta ou segunda cedo): cada assessor recebe a agenda dele com os closers.</div>'
+    +cfBlocoAss(g,'sem|'+de,x=>cfMsgSemana(x.nome,x.l,de,ate),'Nenhuma reunião com assessor nesta semana.');
+}
+function cfTelaAssessores(){
+  const ct=contatosAssessores();
+  const desde=cfSoma(localISO(new Date()),-60);
+  const nomes={};
+  (OPPS_ALL&&OPPS_ALL.length?OPPS_ALL:OPPS).forEach(r=>{
+    const n=String(r.assessor||'').trim();if(!n)return;
+    const k=norm(n);(nomes[k]=nomes[k]||{nome:n,qt:0,rec:0}).qt++;
+    if(isoDia(r.reuniao_data)>=desde)nomes[k].rec++;
+  });
+  Object.values(ct).forEach(c=>{const k=norm(c.nome);if(!nomes[k])nomes[k]={nome:c.nome,qt:0,rec:0}});
+  const lista=Object.values(nomes).sort((a,b)=>{
+    const fa=ct[norm(a.nome)]&&ct[norm(a.nome)].wpp?1:0,fb=ct[norm(b.nome)]&&ct[norm(b.nome)].wpp?1:0;
+    return fa-fb||b.rec-a.rec||b.qt-a.qt||a.nome.localeCompare(b.nome);
+  });
+  window._cfAssNomes=lista.map(x=>x.nome);
+  const ok=lista.filter(x=>ct[norm(x.nome)]&&ct[norm(x.nome)].wpp).length;
+  return '<div class="cf-nota">E-mail da agenda: o assessor entra como convidado quando a reunião é marcada. WhatsApp: recebe o resumo do dia e a agenda da semana. '
+      +'<b>'+ok+' de '+lista.length+'</b> com WhatsApp. Faltando primeiro, depois quem tem mais reunião.</div>'
+    +'<div>'+lista.map((x,i)=>{
+      const c=ct[norm(x.nome)]||{email:agendaDe(x.nome)||'',wpp:''};
+      return '<div class="cf-as"><div class="n">'+cfEsc(x.nome)+'<small>'+x.qt+' card'+(x.qt!==1?'s':'')+(x.rec?' · '+x.rec+' '+cfReuN(x.rec)+' em 60 dias':'')+'</small></div>'
+        +'<input class="cf-in" id="cfae-'+i+'" type="email" placeholder="e-mail da agenda" value="'+cfEsc(c.email)+'">'
+        +'<input class="cf-in" id="cfaw-'+i+'" inputmode="tel" placeholder="WhatsApp (DDD)" value="'+cfEsc(c.wpp?cfFoneBonito(c.wpp):'')+'">'
+        +'<button class="btn sm" onclick="cfSalvaAss('+i+')">Salvar</button></div>';
+    }).join('')+'</div>';
 }
 
 // ── leitura dos eventos (só com a chave) ──
