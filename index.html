@@ -551,6 +551,11 @@ tr.bol td{background:var(--green-bg)}
 .cf-nav{display:flex;gap:6px;align-items:center;margin-left:auto}
 .tr-c.cf-cx,.tr-c.cf-cx.vazia{cursor:pointer}
 .tr-c.cf-on{outline:2px solid #1F9D55;outline-offset:-2px}
+.cf-inc{float:right;margin-top:-4px}
+.cfi-lista{max-height:56vh;overflow:auto;margin-top:10px;border:1px solid var(--border-l);border-radius:8px}
+.cfi-li{display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--border-l);flex-wrap:wrap}
+.cfi-li:last-child{border-bottom:none}
+.cfi-li b{font-size:13px}
 #cf-tar .cf-top{justify-content:flex-start}
 .cf-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .cf-k{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
@@ -3199,7 +3204,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261204-1930';
+const APP_VERSION='20261204-2000';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -6567,7 +6572,8 @@ function renderTarefas(c=document.getElementById('main-content')){
     +'<div class="mc-ctr"><label class="at-sel"><span>Área</span>'
       +'<select onchange="window._atArea=this.value;renderTarefas()">'+optArea+'</select></label></div></div>'
     +'<div class="at-card"><div class="at-ct">O que está em aberto'
-      +'<span>clique numa caixa para ver os nomes e resolver ali mesmo</span></div>'
+      +'<span>clique numa caixa para ver os nomes e resolver ali mesmo</span>'
+      +'<button class="cf-b cf-inc" onclick="cfIncluir()">+ Incluir reunião à mão</button></div>'
       +'<div class="tr-grid">'+caixas+'</div>'
       +'<div class="sw-prox-nota">Um card pode aparecer em mais de uma caixa — são perguntas diferentes '
       +'sobre o mesmo atraso. <b>Prospecção não entra em nenhuma</b>: em “Ligar Cliente” e “Agendar Reunião” '
@@ -16381,6 +16387,41 @@ function cfAbrir(){
   const cx=document.getElementById('cf-caixa');if(cx)cx.classList.toggle('cf-on',!!window._cfAberto);
   if(window._cfAberto){renderConfirmacoes(box);setTimeout(()=>box.scrollIntoView({behavior:'smooth',block:'start'}),60)}
 }
+// ── INCLUIR À MÃO: achar a oportunidade e dizer se a reunião está agendada ou já aconteceu ──
+// Agendada usa a caixa do Marcou (data, hora, WhatsApp, agenda); aconteceu usa a do closer.
+function cfIncluir(){
+  const m=document.getElementById('modal-gesto');
+  document.getElementById('gs-title').textContent='Incluir reunião à mão';
+  document.getElementById('gs-body').innerHTML=
+    '<div class="gs-nota" style="margin-top:0">Procure a oportunidade e diga o que aconteceu com a reunião.</div>'
+    +'<input id="cfi-q" class="cf-in" style="width:100%;margin-top:10px;font-size:13px;padding:8px 10px" placeholder="Cliente, assessor ou closer…" oninput="cfIncluirLista()">'
+    +'<div id="cfi-lista" class="cfi-lista"></div>'
+    +'<div class="gs-acoes"><button class="btn" onclick="closeModal(\'gesto\')">Fechar</button></div>';
+  m.classList.add('larga');m.style.display='flex';
+  cfIncluirLista();
+  setTimeout(()=>{const q=document.getElementById('cfi-q');if(q)q.focus()},80);
+}
+function cfIncluirLista(){
+  const el=document.getElementById('cfi-lista');if(!el)return;
+  const q=norm((document.getElementById('cfi-q')||{}).value||'');
+  const base=(OPPS_ALL&&OPPS_ALL.length?OPPS_ALL:OPPS).filter(r=>!arquivada(r)&&!isPerdida(r));
+  const l=base.filter(r=>!q||[r.cliente,r.assessor,r.responsavel].some(v=>norm(v||'').includes(q)))
+    .sort((a,b)=>String(b.updated_at||b.created_at||'').localeCompare(String(a.updated_at||a.created_at||'')));
+  if(!l.length){el.innerHTML='<div class="cf-vazio">Nenhuma oportunidade com esse nome.</div>';return}
+  el.innerHTML=l.slice(0,40).map(r=>{
+    const qd=quandoReuniao(r);
+    return '<div class="cfi-li"><div style="min-width:0;flex:1"><b>'+cfEsc(r.cliente||'Cliente')+'</b>'
+      +'<div class="cf-meta">'+[cfEsc((AREAS[r.area]||{}).name||r.area||''),cfEsc(r.sc||'sem status'),
+        r.assessor?'AI '+cfEsc(r.assessor):'',r.responsavel?'closer '+cfEsc(r.responsavel):'',qd?'reunião '+qd:''].filter(Boolean).join(' · ')+'</div></div>'
+      +'<div class="cf-bts"><button class="cf-b" onclick="cfIncluirComo(\''+r.id+'\',\'ag\')">Reunião agendada</button>'
+      +'<button class="cf-b wa" onclick="cfIncluirComo(\''+r.id+'\',\'ac\')">Reunião aconteceu</button></div></div>';
+  }).join('')+(l.length>40?'<div class="cf-vazio">mostrando 40 de '+l.length+' — refine a busca</div>':'');
+}
+function cfIncluirComo(id,tipo){
+  document.getElementById('modal-gesto').classList.remove('larga');
+  if(tipo==='ag')abrirCaixaMarcar(id);
+  else abrirCaixaAconteceu(id);
+}
 async function cfMarcaCliente(id,et){
   const r=acharOpp(id);if(!r||cfEnviada(r,et))return;
   if(await cfRegistra(r,CAMPO_CONF,et+'|'+isoDia(r.reuniao_data)))cfRefaz();
@@ -16471,6 +16512,7 @@ function renderConfirmacoes(c){
         +'<input type="date" class="cf-in" value="'+dia+'" onchange="window._cfDia=this.value||null;renderConfirmacoes()">'
         +'<button class="cf-b" onclick="window._cfDia=cfSoma(\''+dia+'\',1);renderConfirmacoes()">›</button>'
         +(dia!==hoje?'<button class="cf-b" onclick="window._cfDia=null;renderConfirmacoes()">Hoje</button>':'')+'</div>':'')
+      +'<button class="cf-b" style="margin-left:6px" onclick="cfIncluir()">+ Incluir reunião</button>'
       +(c.id==='cf-tar'?'<button class="cf-b" onclick="cfAbrir()" title="Fechar as confirmações">Fechar ✕</button>':'')
     +'</div>'
     +'<div class="cf-tabs">'+tabs.map(t=>'<button class="cf-tab'+(t[0]===aba?' on':'')+'" onclick="window._cfAba=\''+t[0]+'\';renderConfirmacoes()">'+t[1]+'</button>').join('')+'</div>'
