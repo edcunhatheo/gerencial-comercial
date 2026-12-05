@@ -3204,7 +3204,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261204-2130';
+const APP_VERSION='20261204-2200';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -4226,6 +4226,46 @@ function dsMarcadas(area,de,ate){
   const acont=rowsA.filter(r=>!!aconteceuNoPeriodo(r,de,ate));
   return{mar:mar.map(card).filter(r=>!r||!r.area||dsNaArea(r)),mac:acont};
 }
+// ── PRINT DO RESUMO: a faixa da meta, os 3 números de dinheiro e o quadro de reuniões ──
+async function dsPrint(){
+  if(typeof html2canvas==='undefined'){showToast('Recurso de imagem ainda carregando — tente de novo');return}
+  const raiz=document.querySelector('#main-content .ds');if(!raiz)return;
+  const hero=raiz.querySelector('.ds-hero'),kp=raiz.querySelector('.ds-kpis');
+  const reu=raiz.querySelector('.ds-reu'),reuCard=reu&&reu.closest('.ds-card');
+  if(!kp||!reuCard){showToast('Abra o Dashboard antes de tirar o print');return}
+  const palco=document.createElement('div');
+  const fundo=getComputedStyle(document.body).backgroundColor||'#F4F1EE';
+  palco.style.cssText='position:absolute;left:0;top:0;width:1180px;padding:22px;background:'+fundo+';z-index:-1;color:var(--text)';
+  const s=dsSt(),P=dsPer(s.per);
+  const area=s.area?((AREAS[s.area]||{}).name||s.area):'Todas as áreas';
+  palco.innerHTML='<div class="ds" style="max-width:none">'
+    +'<div style="display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 12px;font-size:12px;color:var(--muted)">'
+    +'<b style="font-size:14px;color:var(--text)">'+dsEsc((empAtual()?empNome(empAtual())+' · ':'')+area)+'</b>'
+    +'<span>Resumo '+dsEsc(P.rot)+' · '+new Date().toLocaleDateString('pt-BR')+'</span></div></div>';
+  const ds=palco.firstChild;
+  if(hero){const h=hero.cloneNode(true);h.style.marginBottom='14px';ds.appendChild(h)}
+  // só os 3 de dinheiro: boletado, a boletar, topadas (projeção e pipe ficam fora)
+  const k=kp.cloneNode(true);[...k.children].slice(3).forEach(x=>x.remove());
+  k.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';k.style.marginBottom='14px';ds.appendChild(k);
+  const rc=document.createElement('div');rc.className=reuCard.className;
+  const hd=reuCard.querySelector('.ds-h');if(hd)rc.appendChild(hd.cloneNode(true));
+  rc.appendChild(reu.cloneNode(true));ds.appendChild(rc);
+  document.body.appendChild(palco);
+  try{
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    const cv=await html2canvas(palco,{scale:2,backgroundColor:fundo,useCORS:true,width:palco.offsetWidth,height:palco.offsetHeight,windowWidth:1400,scrollX:0,scrollY:0});
+    const nome='resumo-'+(s.area||'todas')+'-'+s.per+'-'+localISO(new Date())+'.png';
+    try{
+      const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+      await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+      showToast('Print copiado! Cole com Ctrl+V no WhatsApp',true);
+    }catch(e){
+      const a=document.createElement('a');a.download=nome;a.href=cv.toDataURL('image/png');a.click();
+      showToast('Print salvo nos seus downloads',true);
+    }
+  }catch(e){showToast('Não consegui gerar o print: '+e.message)}
+  finally{palco.remove()}
+}
 function renderDashboard(c=document.getElementById('main-content')){
   ['dsHist','dsReu','dsSpark'].forEach(k=>{if(charts[k]){try{charts[k].destroy()}catch(x){}delete charts[k]}});
   window._dsL={};
@@ -4296,6 +4336,7 @@ function renderDashboard(c=document.getElementById('main-content')){
     +seg('Período',[['semana','Semana'],['mes','Mês'],['tri','Trimestre'],['ano','Ano']],s.per,v=>"dsSet('per','"+v+"')")
     +seg('Área',[['','Todas'],...areasVis().map(([k,a])=>[k,a.name.split(' ')[0]])],s.area,v=>"dsSet('area','"+v+"')")
     +'<span style="flex:1"></span>'
+    +'<button class="btn" style="margin-right:8px" onclick="dsPrint()" title="Imagem do resumo, boletado, a boletar, topadas e reuniões">Print do resumo</button>'
     +(mandaNaArea()?'<button class="btn wine" onclick="document.getElementById(\'ds-metas\').scrollIntoView({behavior:\'smooth\',block:\'start\'})">Editar metas</button>':'')
     +'</div>';
 
