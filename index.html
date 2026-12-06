@@ -589,6 +589,52 @@ tr.bol td{background:var(--green-bg)}
 .sw-fn-c i{font-style:normal;font-size:10.5px;color:var(--muted);margin-left:5px}
 .sw-fn-c span{display:block;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--wine)}
 .sw-fn-c.pior b{color:var(--wine)}
+/* ── A SEMANA: meta x realizado ── */
+.fn-nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.fn-pills{display:flex;border:1px solid var(--border);border-radius:5px;overflow:hidden;background:var(--card)}
+.fn-pills button{font-size:12px;font-weight:700;padding:6px 16px;border:0;background:none;color:var(--muted);cursor:pointer}
+.fn-pills button.on{background:var(--wine);color:#fff}
+.fn{display:flex;flex-direction:column;gap:6px}
+.fn-l{display:grid;grid-template-columns:150px minmax(0,1fr) 130px minmax(0,1fr);align-items:center;gap:12px}
+.fn-h{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:center;margin-bottom:2px}
+.fn-h i{font-style:normal;font-weight:600;text-transform:none;letter-spacing:0}
+.fn-r{text-align:right}
+.fn-r b{display:block;font-size:12.5px;font-weight:800;color:var(--text)}
+.fn-r i{display:block;font-style:normal;font-size:10.5px;color:var(--muted)}
+.fn-b{display:flex;flex-direction:column;align-items:center}
+.fn-f{height:48px;display:flex;align-items:center;justify-content:center;gap:10px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,14px 100%);transition:filter .12s}
+.fn-f.clic{cursor:pointer}.fn-f.clic:hover{filter:brightness(1.1)}
+.fn-f b{font-size:21px;font-weight:800}
+.fn-f em{font-style:normal;font-size:12.5px;font-weight:800;opacity:.92;padding-left:10px;border-left:1px solid currentColor}
+.fn-sub{font-size:10px;color:var(--muted);margin-top:2px}
+.fn-vol{font-size:14px;font-weight:800;color:var(--text);margin-top:3px}
+.fn-vz{font-size:11px;color:var(--muted-l);height:48px;display:flex;align-items:center}
+.fn-c{text-align:center;line-height:1.15}
+.fn-c b{display:block;font-size:20px;font-weight:800}
+.fn-c b.ok,.fn-c small.ok{color:var(--wine)}
+.fn-c b.atras,.fn-c small.atras{color:var(--red)}
+.fn-c i{display:block;font-style:normal;font-size:10px;color:var(--muted)}
+.fn-c small{display:block;font-size:9.5px;font-weight:700;margin-top:3px}
+.fn-c-na{color:var(--muted-l)}
+.fn-pe{font-size:11.5px;color:var(--muted);margin-top:12px;text-align:center}
+.fn-ed{margin-top:14px;font-size:12px;border-top:1px dashed var(--border);padding-top:10px}
+.fn-ed summary{cursor:pointer;font-weight:700;color:var(--wine)}
+.fn-ed-g{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:8px}
+.fn-ed-g label{display:flex;flex-direction:column;gap:3px;font-size:10.5px;color:var(--muted)}
+.fn-ed-g input{width:150px;font-size:13px;padding:6px 8px;border:1px solid var(--border);border-radius:4px;background:var(--surf2);color:var(--text)}
+.fn-ed-nota{font-size:11px;color:var(--muted);margin-top:8px}
+.fn-t{width:100%;border-collapse:collapse;font-size:12px}
+.fn-t th{text-align:left;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--border)}
+.fn-t td{padding:8px;border-bottom:1px solid var(--border-l);white-space:nowrap}
+.fn-t td b{font-size:14px;color:var(--text)}
+.fn-t td b.atras{color:var(--red)}
+.fn-t td i{font-style:normal;font-size:10px;color:var(--wine);font-weight:700;margin-left:4px}
+.fn-t .fn-t-m{font-size:11px;color:var(--muted);margin-left:4px}
+.fn-t tr.atual td{background:var(--wine-ll)}
+.fn-t tr.fut td{color:var(--muted)}
+.sq-grid.fn-dia1 .sq-dia{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;align-items:start}
+.sq-grid.fn-dia1 .sq-dh,.sq-grid.fn-dia1 .sw-dd-ok{grid-column:1/-1}
+@media(max-width:900px){.fn-l{grid-template-columns:90px minmax(0,1fr) 70px minmax(0,1fr);gap:6px}.fn-f b{font-size:16px}.fn-f em{display:none}.fn-c small{display:none}.fn-t{font-size:11px}}
 /* ── A SEMANA: fechados ── */
 .sw-2c{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .sw-2c>.at-card{margin-bottom:16px}
@@ -3292,7 +3338,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261206-1100';
+const APP_VERSION='20261206-1300';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -4318,117 +4364,235 @@ function dsMarcadas(area,de,ate){
 // O objetivo que o diretor escreve para a semana, o funil do toque até a
 // boleta (com onde ele mais vaza), as reuniões dia a dia com o nome de cada
 // cliente e os negócios que fecharam. Tudo no mesmo recorte da aba A semana.
-const AREA_SQ_OBJ='sq_obj';   // metas: produto = "seg|area|empresa§texto", meta_valor = R$
 const SQ_DN=['dom','seg','ter','qua','qui','sex','sáb'];
-const sqChave=J=>J.de+'|'+(atArea()||'todas')+'|'+(empAtual()||'todas');
-function sqObjRow(J){
-  const k=sqChave(J);
-  return (METAS_RAW||[]).find(x=>x.area===AREA_SQ_OBJ&&String(x.produto||'').split('§')[0]===k);
+// ══ FUNIL: META x REALIZADO ══
+// Dois funis lado a lado no mesmo recorte (mês, semana ou dia): à esquerda o
+// que a meta pede, à direita o que aconteceu. A meta em R$ é a do Dashboard;
+// as metas de ligação, reunião e boleta são do mês, por área — e, enquanto
+// ninguém digita, o sistema sugere de trás para frente: R$ ÷ ticket médio =
+// boletas, e sobe o funil pelas conversões dos últimos 90 dias.
+// Semana e dia recebem a meta do mês proporcional aos dias úteis.
+// Semana que ainda não começou não tem realizado: mostra o que já está
+// agendado — reuniões com data e negócios com data de boleta.
+const AREA_FN_META='fn_meta';   // metas: produto = "AAAA-MM|area|etapa", meta_valor = quantidade
+const FN_ET=[
+  {k:'lig',rot:'Ligações',     sub:'clientes tocados'},
+  {k:'mar',rot:'Reuniões marcadas',sub:'agendadas no período'},
+  {k:'reu',rot:'Reuniões feitas',sub:'aconteceram'},
+  {k:'bol',rot:'Boletas',      sub:'negócios fechados'},
+];
+const fnPer=()=>['mes','semana','dia'].includes(window._fnPer)?window._fnPer:'semana';
+const fnMesDe=iso=>String(iso).slice(0,7);
+function fnUteis(de,ate){let n=0;const d=cfDate(de),f=cfDate(ate);while(d<=f){const w=d.getDay();if(w&&w<6)n++;d.setDate(d.getDate()+1)}return n}
+function fnUteisMes(ym){const[y,m]=ym.split('-').map(Number);return fnUteis(localISO(new Date(y,m-1,1)),localISO(new Date(y,m,0)))}
+const fnRowMeta=(ym,ak,k)=>(METAS_RAW||[]).find(x=>x.area===AREA_FN_META&&String(x.produto||'')===ym+'|'+ak+'|'+k);
+// R$ do mês por área — só o mês corrente está carregado
+function fnMetaR(ym,ak){
+  ym=localISO(new Date()).slice(0,7);   // só o mês corrente está carregado: ele vale de referência
+  return metasDoMes().filter(m=>AREAS[m.area]&&String(m.mes)!==MES_COLUNA&&(!ak||m.area===ak))
+    .reduce((s,m)=>s+(+m.meta_valor||0),0);
 }
-async function sqSalvaObj(){
-  const J=semJanela();
-  const v=parseMoeda((document.getElementById('sq-ov')||{}).value||'');
-  const txt=String((document.getElementById('sq-ot')||{}).value||'').trim().replace(/§/g,'');
-  const produto=sqChave(J)+'§'+txt,m=sqObjRow(J);
+// sugestão de uma área: conversões e ticket dos últimos 90 dias
+function fnSugestao(ak,metaR){
+  const hoje=new Date(),ini=new Date(hoje);ini.setDate(ini.getDate()-90);
+  const rows=(OPPS_ALL&&OPPS_ALL.length?OPPS_ALL:OPPS).filter(r=>r.area===ak);
+  const h=comQuem('',()=>apurar(rows,localISO(ini),localISO(hoje)));
+  const t=(a,b)=>b?a/b:0;
+  const ticket=t(h.vol,h.n.bol),tMar=t(h.n.mar,h.n.lig),tReu=t(h.n.reu,h.n.mar),tBol=t(h.n.bol,h.n.reu);
+  const o={bol:0,reu:0,mar:0,lig:0};
+  if(metaR&&ticket){o.bol=metaR/ticket;if(tBol)o.reu=o.bol/tBol;if(tReu)o.mar=o.reu/tReu;if(tMar)o.lig=o.mar/tMar}
+  Object.keys(o).forEach(k=>o[k]=Math.ceil(o[k]));
+  return o;
+}
+// meta do MÊS inteiro, por etapa, somando as áreas do recorte
+function fnMetaMes(ym){
+  const areas=atArea()?[atArea()]:areasVis().map(([k])=>k);
+  const out={vol:fnMetaR(ym,atArea()),sug:{},n:{}};
+  FN_ET.forEach(e=>{out.n[e.k]=0;out.sug[e.k]=false});
+  areas.forEach(ak=>{
+    let sg=null;
+    FN_ET.forEach(e=>{
+      const m=fnRowMeta(ym,ak,e.k)||fnRowMeta(localISO(new Date()).slice(0,7),ak,e.k);
+      if(m&&+m.meta_valor>0){out.n[e.k]+=+m.meta_valor;return}
+      sg=sg||fnSugestao(ak,fnMetaR(ym,ak)||0);
+      if(sg[e.k]){out.n[e.k]+=sg[e.k];out.sug[e.k]=true}
+    });
+  });
+  return out;
+}
+// a meta do mês trazida para o tamanho da janela
+// semana que cruza a virada do mês soma o pedaço de cada mês
+function fnMetaJanela(J){
+  const n={},sug={};let vol=0,f=0;FN_ET.forEach(e=>{n[e.k]=0;sug[e.k]=false});
+  let d=cfDate(J.de);
+  while(localISO(d)<=J.ate){
+    const ym=localISO(d).slice(0,7),[y,m]=ym.split('-').map(Number);
+    const fimMes=localISO(new Date(y,m,0)),ate=fimMes<J.ate?fimMes:J.ate;
+    const M=fnMetaMes(ym),fs=J.per==='mes'?1:fnUteis(localISO(d),ate)/(fnUteisMes(ym)||1);
+    FN_ET.forEach(e=>{n[e.k]+=M.n[e.k]*fs;sug[e.k]=sug[e.k]||M.sug[e.k]});
+    vol+=(M.vol||0)*fs;f+=fs;
+    d=cfDate(ate);d.setDate(d.getDate()+1);
+  }
+  return{n,vol,sug,f,uteis:fnUteis(J.de,J.ate)};
+}
+async function fnSalvaMetas(){
+  const ak=atArea();if(!ak){showToast('Escolha uma área para editar as metas');return}
+  const ym=fnMesDe(semJanela().de);
   try{
-    if(m){await db('PATCH','metas',{produto,meta_valor:v||0},'id=eq.'+m.id);m.produto=produto;m.meta_valor=v||0}
-    else{
-      const nova={mes:MES_COLUNA,assessor:USER.nome,area:AREA_SQ_OBJ,produto,meta_valor:v||0};
-      const res=await db('POST','metas',nova);
-      (METAS_RAW=METAS_RAW||[]).push(normalizaMeta(Object.assign(nova,(Array.isArray(res)&&res[0])||{id:'tmp'+Date.now()})));
+    for(const e of FN_ET){
+      const el=document.getElementById('fn-m-'+e.k);if(!el)continue;
+      const v=parseInt(String(el.value).replace(/\D/g,''),10)||0;
+      const m=fnRowMeta(ym,ak,e.k);
+      if(m){if(+m.meta_valor!==v){await db('PATCH','metas',{meta_valor:v},'id=eq.'+m.id);m.meta_valor=v}}
+      else if(v){
+        const nova={mes:MES_COLUNA,assessor:USER.nome,area:AREA_FN_META,produto:ym+'|'+ak+'|'+e.k,meta_valor:v};
+        const res=await db('POST','metas',nova);
+        (METAS_RAW=METAS_RAW||[]).push(Object.assign(nova,(Array.isArray(res)&&res[0])||{id:'tmp'+Date.now()}));
+      }
     }
-    showToast('Objetivo da semana salvo',true);renderSemana();
-  }catch(e){showToast('Não consegui salvar: '+e.message)}
+    showToast('Metas de '+((AREAS[ak]||{}).name||ak)+' salvas',true);renderSemana();
+  }catch(err){showToast('Não consegui salvar: '+err.message)}
 }
-// ── 1. o objetivo: o que a semana precisa entregar, e quanto já entregou ──
-function semObjetivo(D){
-  const E=dsEsc,J=D.J,m=sqObjRow(J);
-  const objV=m?(+m.meta_valor||0):0,objT=m?String(m.produto||'').split('§').slice(1).join('§'):'';
-  const vol=D.ap.vol||0,nBol=(D.ap.n||{}).bol||0;
-  const pct=objV?Math.round(vol/objV*100):0;
-  const falta=Math.max(0,objV-vol);
-  const fez=D.porEst.fez.length+D.porEst.andou.length;
-  const anel='<div class="sw-ob-anel" style="--p:'+Math.min(100,pct)+'"><div><b>'+(objV?pct+'%':'—')+'</b><span>do objetivo</span></div></div>';
-  const frase=objV
-    ?(vol>=objV
-      ?'Objetivo batido: <b>'+fmtR(vol)+'</b> boletados de <b>'+fmtR(objV)+'</b>.'
-      :'Faltam <b>'+fmtR(falta)+'</b> para o objetivo de <b>'+fmtR(objV)+'</b> — '+fmtR(vol)+' já boletados.')
-    :(objT?'':'Qual é o objetivo desta semana? Defina quanto o time precisa boletar.');
-  const pode=mandaNaArea();
-  return '<div class="at-card sw-ob">'+anel
-    +'<div class="sw-ob-c"><div class="sw-ob-t">Objetivo da semana · '+J.sub+'</div>'
-      +(objT?'<div class="sw-ob-txt">'+E(objT)+'</div>':'')
-      +(frase?'<div class="sw-ob-fr">'+frase+'</div>':'')
-      +'<div class="sw-ob-mini">'+nBol+' negócio'+(nBol===1?'':'s')+' fechado'+(nBol===1?'':'s')
-        +' · '+fez+' de '+D.reus.length+' reuniões aconteceram</div>'
-      +(pode?'<details class="sw-ob-ed sw-noprint"'+(objV||objT?'':' open')+'><summary>'+(objV||objT?'Editar':'Definir')+' objetivo</summary>'
-        +'<div class="sw-ob-f"><input id="sq-ov" placeholder="Valor a boletar (R$)" value="'+(objV?fmtMoedaBR(objV):'')+'">'
-        +'<input id="sq-ot" placeholder="O que a semana precisa entregar (ex.: 3 boletas de consórcio)" value="'+E(objT)+'">'
-        +'<button onclick="sqSalvaObj()">Salvar</button></div></details>':'')
-    +'</div></div>';
+// negócios com data de boleta dentro da janela que ainda não boletaram
+function fnAFechar(D){
+  return D.rows.filter(r=>!isBol(r)&&!isPerdida(r)&&norm(r.sc||'')!=='nao se aplica')
+    .map(r=>({r,d:parseDataBoleta(r.data_boleta)}))
+    .filter(x=>x.d&&x.d>=D.J.de&&x.d<=D.J.ate)
+    .sort((a,b)=>a.d.localeCompare(b.d)||((b.r.atual||b.r.pipe||0)-(a.r.atual||a.r.pipe||0)));
 }
-// ── 2. o funil: do toque até a boleta, com a conversão de cada degrau ──
-// A forma é sempre de funil (cada degrau um pouco mais estreito) — o tamanho
-// real está no número, não na largura: ligações conta cliente tocado e
-// reunião conta compromisso, e uma barra proporcional sumiria lá embaixo.
-const SW_FUNIL_COR=['#EAD7DB','#DDBCC3','#C9939E','#A9677A','#7A2233','#4E1420'];
-function semFunil(D){
-  const n=D.ap.n||{};
-  const fez=D.porEst.fez.length,andou=D.porEst.andou.length;
-  const emFechL=D.porEst.fez.concat(D.porEst.andou).filter(r=>['conf','topou','bol'].includes(etapaFunil(r)));
-  const volFech=emFechL.reduce((s,r)=>s+(r.atual||r.pipe||0),0);
-  const P=[
-    {k:'lig',        rot:'Ligações',            sub:'clientes tocados',            v:n.lig||0, de:''},
-    {k:'mar',        rot:'Reuniões marcadas',   sub:'agendadas na semana',         v:n.mar||0, de:'das ligações'},
-    {k:'tinham',     rot:'Reuniões na agenda',  sub:'com data nesta semana',       v:D.reus.length, de:'das marcadas'},
-    {k:'aconteceram',rot:'Aconteceram',         sub:fez+' no botão · '+andou+' pelo card',v:fez+andou, de:'da agenda'},
-    {k:'fechamento', rot:'Em fechamento',       sub:'confirmando, topou ou boletou',v:emFechL.length,vol:volFech, de:'das que aconteceram'},
-    {k:'bol',        rot:'Boletadas',           sub:'viraram receita',             v:n.bol||0, vol:D.ap.vol||0, de:'do fechamento'},
-  ];
-  P.forEach((p,i)=>{const a=i?P[i-1].v:0;p.conv=i&&a?Math.round(p.v/a*100):null});
-  // onde mais vaza: a menor conversão (só entre degraus que tinham o que converter)
-  let pior=-1;P.forEach((p,i)=>{if(p.conv!=null&&P[i-1].v>=3&&(pior<0||p.conv<P[pior].conv))pior=i});
-  const larg=[100,88,76,64,53,43];
-  const linhas=P.map((p,i)=>{
-    const cor=SW_FUNIL_COR[i],claro=i<2;
-    return '<div class="sw-fn-l">'
-      +'<div class="sw-fn-r"><b>'+p.rot+'</b><i>'+p.sub+'</i></div>'
-      +'<div class="sw-fn-b"><div class="sw-fn-f'+(p.v?' clic':'')+'" style="width:'+larg[i]+'%;background:'+cor+';color:'+(claro?'#3B0F1A':'#fff')+'"'
-        +(p.v?' onclick="semAbrir(\''+p.k+'\')" title="Ver as '+p.v+' — '+p.rot.toLowerCase()+'"':'')+'>'
-        +'<b>'+p.v+'</b>'+(p.vol!=null?'<em>'+fmtR(p.vol)+'</em>':'')+'</div></div>'
-      +'<div class="sw-fn-c'+(i===pior?' pior':'')+'">'+(p.conv!=null?'<b>'+p.conv+'%</b><i>'+p.de+'</i>'
-        +(i===pior?'<span>maior vazamento</span>':''):'')+'</div>'
-      +'</div>';
+const fnN=v=>{v=Math.round(v*10)/10;return (v>=10?Math.round(v):v).toLocaleString('pt-BR')};
+// ── os dois funis ──
+function fnFunis(D){
+  const J=D.J,hoje=today(),M=fnMetaJanela(J);
+  const fut=J.de>hoje;
+  const ate=J.ate<hoje?J.ate:hoje;
+  const uT=fnUteis(J.de,J.ate)||1,uA=fut?0:fnUteis(J.de,ate);
+  const esperado=Math.min(1,uA/uT);   // quanto da meta já devia estar feito
+  const ap=D.ap,n=ap.n||{};
+  const vivos=D.reus.filter(r=>!isPerdida(r));
+  const reuAg=vivos.filter(r=>semDiaReu(r)>=hoje&&!['fora','fez','nos'].includes(semClassif(r)));
+  const aF=fnAFechar(D),vAF=aF.reduce((s,x)=>s+(x.r.atual||x.r.pipe||0),0);
+  const larg=[100,86,72,58];
+  const corM=['#F1E6E8','#E9D6DA','#E0C4CA','#D6B1B9'];
+  const corR=['#C9939E','#A9677A','#7A2233','#4E1420'];
+  const real=k=>k==='bol'?(n.bol||0):(n[k]||0);
+  const linhas=FN_ET.map((e,i)=>{
+    const mv=M.n[e.k],rv=fut?null:real(e.k);
+    const conv=i&&!fut?(real(FN_ET[i-1].k)?Math.round(rv/real(FN_ET[i-1].k)*100):null):null;
+    const convM=i&&M.n[FN_ET[i-1].k]?Math.round(mv/M.n[FN_ET[i-1].k]*100):null;
+    // lado direito: realizado, ou o que já está agendado numa semana futura
+    let dir,extra='';
+    if(fut){
+      if(e.k==='reu')dir={v:reuAg.length,t:'agendadas'};
+      else if(e.k==='bol')dir={v:aF.length,t:'com data de boleta',vol:vAF};
+      else dir=null;
+    }else{
+      dir={v:rv,vol:e.k==='bol'?ap.vol||0:null};
+      if(e.k==='reu'&&reuAg.length)extra='+'+reuAg.length+' agendada'+(reuAg.length===1?'':'s');
+      if(e.k==='bol'&&aF.length)extra='+'+aF.length+' a fechar · '+fmtR(vAF);
+    }
+    const pct=mv&&dir?Math.round(dir.v/mv*100):null;
+    const ritmo=!fut&&mv&&esperado<1&&J.ate>=hoje?Math.round(mv*esperado):null;
+    const atras=!fut&&mv&&dir&&dir.v<mv*esperado-0.01;
+    const centro=pct==null?'<span class="fn-c-na">—</span>'
+      :'<b class="'+(fut?'':atras?'atras':'ok')+'">'+pct+'%</b><i>'+(fut?'da meta já agendada':'da meta')+'</i>'
+        +(ritmo!=null?'<small class="'+(atras?'atras':'ok')+'">'+(atras?'abaixo':'no')+' do ritmo · esperado '+fnN(ritmo)+'</small>':'');
+    const barra=(lado,v,cor,claro,vol,clic,sub)=>'<div class="fn-b"><div class="fn-f'+(clic?' clic':'')+'" style="width:'+larg[i]+'%;background:'+cor+';color:'+(claro?'#3B0F1A':'#fff')+'"'
+      +(clic?' onclick="'+clic+'"':'')+'><b>'+v+'</b></div>'+(vol!=null?'<div class="fn-vol">'+fmtR(vol)+'</div>':'')+(sub?'<div class="fn-sub">'+sub+'</div>':'')+'</div>';
+    const ladoM=barra('m',mv?fnN(mv):'—',corM[i],true,e.k==='bol'&&M.vol?M.vol:null,'',
+      M.sug[e.k]&&mv?'sugerida pelas conversões':'');
+    const clicD=fut?(e.k==='reu'&&dir.v?"semAbrir('tinham')":e.k==='bol'&&dir.v?"fnListaAFechar()":'')
+      :(dir&&dir.v?"semAbrir('"+(e.k==='reu'?'reu':e.k)+"')":'');
+    const ladoR=dir?barra('r',dir.v,corR[i],false,dir.vol,clicD,fut?dir.t:extra)
+      :'<div class="fn-b"><div class="fn-vz">acontece durante a semana</div></div>';
+    return '<div class="fn-l">'
+      +'<div class="fn-r"><b>'+e.rot+'</b><i>'+(convM!=null?'meta pede '+convM+'%':'')+(conv!=null?(convM!=null?' · ':'')+'real '+conv+'%':'')+'</i></div>'
+      +ladoM+'<div class="fn-c">'+centro+'</div>'+ladoR+'</div>';
   }).join('');
-  const topo='<div class="sw-fn-top"><span class="clic" onclick="semAbrir(\'entraram\')"><b>'+D.entraram+'</b> oportunidades novas entraram no funil</span>'
-    +(pior>0?'<span>O funil mais vaza entre <b>'+P[pior-1].rot.toLowerCase()+'</b> e <b>'+P[pior].rot.toLowerCase()+'</b>: só '+P[pior].conv+'% passaram.</span>':'')+'</div>';
-  return topo+'<div class="sw-fn">'+linhas+'</div>';
+  const cab='<div class="fn-l fn-h"><div></div><div>Meta '+(J.per==='mes'?'do mês':J.per==='semana'?'da semana':'do dia')
+      +(J.per!=='mes'?'<i> · '+M.uteis+' dia'+(M.uteis===1?' útil':'s úteis')+' da meta do mês</i>':'')+'</div><div></div>'
+    +'<div>'+(fut?'Já agendado':J.ate>=hoje?'Realizado até agora':'Realizado')+'</div></div>';
+  const pe=!fut&&J.ate>=hoje&&uT>1?'<div class="fn-pe">'+uA+' de '+uT+' dias úteis já passaram — o ritmo esperado é '+Math.round(esperado*100)+'% da meta.</div>':'';
+  return cab+'<div class="fn">'+linhas+'</div>'+pe;
+}
+function fnMetasForm(){
+  if(!mandaNaArea())return '';
+  const ak=atArea(),ym=fnMesDe(semJanela().de);
+  if(!ak)return '<div class="fn-ed-nota sw-noprint">Para definir as metas de ligação, reunião e boleta, escolha uma área. A meta em R$ vem do Dashboard.</div>';
+  const sg=fnSugestao(ak,fnMetaR(ym,ak)||0);
+  const campo=e=>{const m=fnRowMeta(ym,ak,e.k),v=m&&+m.meta_valor>0?+m.meta_valor:'';
+    return '<label><span>'+e.rot+' no mês</span><input id="fn-m-'+e.k+'" inputmode="numeric" value="'+v+'" placeholder="'+(sg[e.k]?'sugestão: '+sg[e.k]:'')+'"></label>'};
+  return '<details class="fn-ed sw-noprint"><summary>Metas de '+(AREAS[ak]||{}).name+' em '+ym.split('-').reverse().join('/')+'</summary>'
+    +'<div class="fn-ed-g">'+FN_ET.map(campo).join('')+'<button class="btn wine sm" onclick="fnSalvaMetas()">Salvar</button></div>'
+    +'<div class="fn-ed-nota">Vazio = sugestão do sistema (meta em R$ ÷ ticket médio, subindo pelas conversões dos últimos 90 dias). A meta em R$ é a do Dashboard.</div></details>';
+}
+// ── semana a semana, quando a janela é o mês ──
+function fnSemanas(D){
+  const J=D.J,hoje=today(),out=[];
+  let d=cfDate(J.de);
+  while(localISO(d)<=J.ate){
+    const[a,b]=semanaDe(d);const de=a<J.de?J.de:a,ate=b>J.ate?J.ate:b;
+    out.push({de,ate});d=cfDate(b);d.setDate(d.getDate()+1);
+  }
+  const M=fnMetaMes(fnMesDe(J.de)),du=fnUteisMes(fnMesDe(J.de))||1;
+  const lin=out.map(w=>{
+    const f=fnUteis(w.de,w.ate)/du,fut=w.de>hoje;
+    const ap=fut?null:comQuem('',()=>apurar(D.rows,w.de,w.ate));
+    const cel=k=>{const mt=M.n[k]*f;if(fut)return '<td><span class="fn-t-m">'+fnN(mt)+'</span></td>';
+      const v=ap.n[k]||0,ok=!mt||v>=mt;return '<td><b class="'+(ok?'':'atras')+'">'+v+'</b><span class="fn-t-m">/ '+fnN(mt)+'</span></td>'};
+    const atual=w.de<=hoje&&hoje<=w.ate;
+    return '<tr class="'+(atual?'atual':'')+(fut?' fut':'')+'"><td>'+brData(w.de).slice(0,5)+' a '+brData(w.ate).slice(0,5)+(atual?' <i>esta semana</i>':'')+'</td>'
+      +FN_ET.map(e=>cel(e.k)).join('')
+      +'<td>'+(fut?'':'<b>'+fmtR(ap.vol||0)+'</b>')+(M.vol?'<span class="fn-t-m">/ '+fmtR(M.vol*f)+'</span>':'')+'</td></tr>';
+  }).join('');
+  return '<table class="fn-t"><thead><tr><th>Semana</th>'+FN_ET.map(e=>'<th>'+e.rot+'</th>').join('')+'<th>Boletado</th></tr></thead><tbody>'+lin+'</tbody></table>';
+}
+function fnListaAFechar(){
+  const D=semDados(),l=fnAFechar(D);
+  document.getElementById('gs-title').textContent='Negócios para fechar — '+l.length+' · '+D.J.sub;
+  document.getElementById('gs-body').innerHTML='<div class="gs-nota">Cards com data de boleta nesta janela que ainda não boletaram.</div>'+fnAFecharHtml(D)
+    +'<div class="gs-acoes"><button class="btn" onclick="closeModal(\'gesto\')">Fechar</button></div>';
+  document.getElementById('modal-gesto').classList.add('larga');
+  document.getElementById('modal-gesto').style.display='flex';
+}
+function fnAFecharHtml(D){
+  const E=dsEsc,l=fnAFechar(D);
+  if(!l.length)return '<div class="sw-vz">Nenhum negócio com data de boleta neste período.</div>';
+  const tot=l.reduce((s,x)=>s+(x.r.atual||x.r.pipe||0),0);
+  return '<div class="sw-fc">'+l.map(x=>'<div class="sq-fl" onclick="closeModal(\'gesto\');openEdit(\''+x.r.id+'\')">'
+      +'<b>'+E(x.r.cliente||'Cliente')+'</b>'
+      +'<small>'+E([brData(x.d).slice(0,5),(AREAS[x.r.area]||{}).name,x.r.responsavel,x.r.sc].filter(Boolean).join(' · '))+'</small>'
+      +'<em>'+((x.r.atual||x.r.pipe)?fmtR(x.r.atual||x.r.pipe):'sem valor')+'</em></div>').join('')
+    +'<div class="sw-fc-t"><span>'+l.length+' negócio'+(l.length===1?'':'s')+'</span><b>'+fmtR(tot)+'</b></div></div>';
 }
 // ── 3. o compromisso dia a dia: cada reunião com o nome do cliente ──
 function semDiaADia(D){
   const E=dsEsc,hoje=today();
-  const porDia={};D.reus.forEach(r=>{const d=semDiaReu(r);(porDia[d]=porDia[d]||[]).push(r)});
-  const todos=[0,1,2,3,4,5,6].map(i=>{const d=cfDate(D.J.de);d.setDate(d.getDate()+i);return localISO(d)});
-  const dias=todos.filter((d,i)=>i<5||(porDia[d]||[]).length);
-  const col=d=>{
+  const porDia={};D.reus.forEach(r=>{const d=semDiaReu(r);
+    if(d>hoje&&semClassif(r)==='fora')return;   // reunião futura de card perdido não está na agenda
+    (porDia[d]=porDia[d]||[]).push(r)});
+  const todos=[];for(const d=cfDate(D.J.de);localISO(d)<=D.J.ate;d.setDate(d.getDate()+1))todos.push(localISO(d));
+  const dias=todos.length===1?todos:todos.filter(d=>{const w=cfDate(d).getDay();return (w&&w<6)||(porDia[d]||[]).length});
+  if(todos.length===1)return '<div class="sq-grid fn-dia1" style="margin-top:14px">'+dias.map(d=>semDiaCol(d,porDia,E,hoje)).join('')+'</div>';
+  return '<div class="sq-grid" style="grid-template-columns:repeat('+dias.length+',minmax(0,1fr));margin-top:14px">'+dias.map(d=>semDiaCol(d,porDia,E,hoje)).join('')+'</div>';
+}
+function semDiaCol(d,porDia,E,hoje){
     const l=(porDia[d]||[]).sort((a,b)=>(horaReuniao(a)||'99').localeCompare(horaReuniao(b)||'99'));
     const ok=l.filter(r=>['fez','andou'].includes(semClassif(r))).length;
     return '<div class="sq-dia'+(d===hoje?' hoje':'')+'"><div class="sq-dh"><b>'+SQ_DN[cfDate(d).getDay()]+' '+brData(d).slice(0,5)+'</b>'
       +'<span>'+l.length+'</span></div>'
       +(l.length&&d<=hoje?'<div class="sw-dd-ok">'+ok+' de '+l.length+' aconteceram</div>':'')
-      +(l.length?l.map(r=>{const k=semClassif(r),S=SEM_EST[k];
+      +(l.length?l.map(r=>{let k=semClassif(r);if(d>hoje&&k!=='fora')k='porvir';const S=SEM_EST[k];
         return '<div class="sq-it sw-it-'+k+'" style="--sqc:'+S.cor+'" title="'+S.rot+' — '+S.ajuda+'" onclick="openEdit(\''+r.id+'\')">'
           +'<i>'+(horaReuniao(r)||'--:--')+'</i><b>'+E(r.cliente||'Cliente')+'</b>'
           +'<small>'+E([r.responsavel,(AREAS[r.area]||{}).name,semEhR2(r)?'R2':'R1'].filter(Boolean).join(' · '))+'</small>'
           +'<u>'+S.rot+'</u></div>'}).join('')
         :'<div class="sq-vz">—</div>')+'</div>';
-  };
-  return '<div class="sq-grid" style="grid-template-columns:repeat('+dias.length+',minmax(0,1fr));margin-top:14px">'+dias.map(col).join('')+'</div>';
 }
 // ── 4. os negócios fechados na semana ──
 function semFechados(D){
   const E=dsEsc,l=semItens('bol',D).sort((a,b)=>((b.r.atual||0)-(a.r.atual||0)));
-  if(!l.length)return '<div class="sw-vz">Nenhuma boleta nesta semana ainda.</div>';
+  if(!l.length)return '<div class="sw-vz">Nenhuma boleta neste período ainda.</div>';
   return '<div class="sw-fc">'+l.map(x=>'<div class="sq-fl" onclick="'+(String(x.r.id).indexOf('aj:')===0?'':'openEdit(\''+x.r.id+'\')')+'">'
       +'<b>'+E(x.r.cliente||'Cliente')+'</b>'
       +'<small>'+E([(AREAS[x.r.area]||{}).name,x.r.responsavel||x.quem,x.quando?brData(x.quando).slice(0,5):''].filter(Boolean).join(' · '))+'</small>'
@@ -6437,12 +6601,25 @@ function semClassif(r){
   if(et==='r1')return 'mudo';
   return 'fora';
 }
+// a janela da aba: mês, semana ou dia, cada um com o seu deslocamento
+const FN_OFF_MAX={mes:0,semana:2,dia:7}, FN_OFF_MIN={mes:-2,semana:-26,dia:-60};
 function semJanela(){
-  const off=window._semOff|0;
-  const d=new Date();d.setDate(d.getDate()+7*off);
+  const per=fnPer(),off=(window._fnOff||{})[per]|0,h=new Date();
+  if(per==='mes'){
+    const d=new Date(h.getFullYear(),h.getMonth()+off,1);
+    const a=localISO(d),b=localISO(new Date(d.getFullYear(),d.getMonth()+1,0));
+    const nm=d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+    return {de:a,ate:b,off,per,rot:off===0?'Este mês':nm.charAt(0).toUpperCase()+nm.slice(1),
+      sub:off===0?brData(a)+' a '+brData(today())+' · mês até hoje':brData(a)+' a '+brData(b)};
+  }
+  if(per==='dia'){
+    const d=new Date(h);d.setDate(d.getDate()+off);const a=localISO(d);
+    return {de:a,ate:a,off,per,rot:off===0?'Hoje':off===-1?'Ontem':off===1?'Amanhã':dyDataFmt(a),sub:Math.abs(off)<=1?dyDataFmt(a):brData(a)};
+  }
+  const d=new Date(h);d.setDate(d.getDate()+7*off);
   const [a,b]=semanaDe(d);
-  return {de:a,ate:b,off,
-    rot:off===0?'Esta semana':off===-1?'Semana passada':brData(a)+' a '+brData(b),
+  return {de:a,ate:b,off,per,
+    rot:off===0?'Esta semana':off===-1?'Semana passada':off===1?'Semana que vem':brData(a)+' a '+brData(b),
     sub:brData(a)+' a '+brData(b)};
 }
 function semDados(){
@@ -6580,6 +6757,7 @@ const SEM_PASSO={
   entraram:   {rot:'Oportunidades que entraram',sub:'criadas dentro da semana'},
   lig:        {rot:'Ligações',                  sub:'clientes tocados na semana'},
   mar:        {rot:'Reuniões marcadas',         sub:'agendadas durante a semana, para qualquer data'},
+  reu:        {rot:'Reuniões feitas',           sub:'registradas como acontecidas no período'},
   tinham:     {rot:'Reuniões com data nesta semana',sub:'o compromisso que a semana assumiu'},
   aconteceram:{rot:'Reuniões que aconteceram',  sub:'registradas no botão ou provadas pelo movimento do card'},
   fechamento: {rot:'Em fechamento',             sub:'reunião feita e card em confirmar, topou ou boletado'},
@@ -6599,7 +6777,7 @@ function semItens(k,D){
   if(k==='entraram')return D.rows.filter(r=>{const d=isoDia(r.created_at)||isoHist(r.created_at);
       return d&&d>=D.J.de&&d<=D.J.ate})
     .map(r=>({r,quando:isoDia(r.created_at)||isoHist(r.created_at),extra:'entrou no sistema'}));
-  if(k==='lig'||k==='mar'||k==='bol')return ev(k);
+  if(k==='lig'||k==='mar'||k==='reu'||k==='bol')return ev(k);
   if(k==='tinham')return comEstado(D.reus);
   if(k==='aconteceram')return comEstado(D.porEst.fez.concat(D.porEst.andou));
   if(k==='fechamento')return comEstado(D.porEst.fez.concat(D.porEst.andou)
@@ -6671,44 +6849,71 @@ function semBaixarLista(k){
   a.click();URL.revokeObjectURL(a.href);
   showToast(itens.length+' linha'+(itens.length===1?'':'s')+' no CSV',true);
 }
-function semAnda(n){window._semOff=Math.min(1,(window._semOff|0)+n);renderSemana()}
+function semAnda(n){
+  const p=fnPer(),o=window._fnOff=window._fnOff||{};
+  o[p]=n===0?0:Math.max(FN_OFF_MIN[p],Math.min(FN_OFF_MAX[p],(o[p]|0)+n));renderSemana();
+}
+function fnSetPer(p){window._fnPer=p;renderSemana()}
 function renderSemana(c=document.getElementById('main-content')){
-  const D=semDados(),J=D.J;
+  const D=semDados(),J=D.J,per=J.per,hoje=today();
+  const fut=J.de>hoje;
   const fez=D.porEst.fez.length,andou=D.porEst.andou.length;
   const entregues=fez+andou;
   const optArea='<option value="">Todas as áreas</option>'
     +areasVis().map(([k,a])=>'<option value="'+k+'"'+(k===atArea()?' selected':'')+'>'+a.name+'</option>').join('');
+  const nome={mes:'O mês',semana:'A semana',dia:'O dia'}[per];
+  const pills=[['mes','Mês'],['semana','Semana'],['dia','Dia']].map(([v,l])=>
+    '<button class="'+(v===per?'on':'')+'" onclick="fnSetPer(\''+v+'\')">'+l+'</button>').join('');
+  const off=J.off;
+  const tReu=per==='dia'?'As reuniões do dia':'As reuniões, dia a dia';
+  const nAg=D.reus.filter(r=>!(semDiaReu(r)>hoje&&semClassif(r)==='fora')).length;
+  const blocoReu=per==='mes'
+    ?'<div class="at-card"><div class="at-ct">Semana a semana<span>realizado / meta proporcional aos dias úteis de cada semana</span></div>'+fnSemanas(D)+'</div>'
+    :'<div class="at-card"><div class="at-ct">'+(fut?'A agenda '+(per==='dia'?'do dia':'da semana'):tReu)
+      +'<span>'+nAg+' reuni'+(nAg===1?'ão':'ões')+' com data aqui · clique num nome para abrir o card</span>'
+      +(D.reus.length?'<button class="btn sm sw-noprint" style="margin-left:auto" onclick="semAbrir(\'tinham\')">Ver as '+D.reus.length+' →</button>':'')+'</div>'
+      +(fut?'':'<div class="sw-placar"><b>'+entregues+'</b> de <b>'+D.reus.length+'</b> aconteceram'
+        +'<i>'+fez+' registradas no botão · '+andou+' provadas pelo movimento do card</i></div>'+semBarra(D))
+      +(D.reus.length?semDiaADia(D):'')+'</div>';
   c.innerHTML='<div class="mc-top">'
-    +'<div><h2 class="mc-tit">A semana</h2>'
-    +'<div class="mc-sub">O que a semana prometeu entregar, e o que virou '+recorteEmpresaHtml()+'</div></div>'
+    +'<div><h2 class="mc-tit">'+nome+'</h2>'
+    +'<div class="mc-sub">A meta, o funil e a organização do período '+recorteEmpresaHtml()+'</div></div>'
     +'<div class="mc-ctr"><label class="at-sel"><span>Área</span>'
       +'<select onchange="window._atArea=this.value;renderSemana()">'+optArea+'</select></label>'
       +'<button class="btn sm" onclick="semBaixarPrint()">Baixar print</button></div></div>'
-    +'<div class="at-semana">'
-      +'<button onclick="semAnda(-1)" title="Semana anterior">◀</button>'
+    +'<div class="fn-nav"><div class="fn-pills sw-noprint">'+pills+'</div>'
+    +'<div class="at-semana" style="margin:0">'
+      +'<button class="sw-noprint" onclick="semAnda(-1)" '+(off<=FN_OFF_MIN[per]?'disabled ':'')+'title="Anterior">◀</button>'
       +'<b>'+J.rot+'</b><span>'+J.sub+'</span>'
-      +'<button onclick="semAnda(1)" '+((window._semOff|0)>=1?'disabled ':'')+'title="Semana seguinte">▶</button>'
-    +'</div>'
-    +semObjetivo(D)
-    +'<div class="at-card"><div class="at-ct">O funil da semana<span>do primeiro toque até a boleta · clique num degrau para ver quem</span></div>'
-      +semFunil(D)+'</div>'
-    +'<div class="at-card"><div class="at-ct">As reuniões, dia a dia'
-      +'<span>'+D.reus.length+' reuni'+(D.reus.length===1?'ão tinha':'ões tinham')+' data aqui · clique numa faixa ou num nome</span>'
-      +(D.reus.length?'<button class="btn sm sw-noprint" style="margin-left:auto" onclick="semAbrir(\'tinham\')">Ver as '+D.reus.length+' →</button>':'')+'</div>'
-      +'<div class="sw-placar"><b>'+entregues+'</b> de <b>'+D.reus.length+'</b> aconteceram'
-        +'<i>'+fez+' registradas no botão · '+andou+' provadas pelo movimento do card</i></div>'
-      +semBarra(D)+(D.reus.length?semDiaADia(D):'')+'</div>'
+      +'<button class="sw-noprint" onclick="semAnda(1)" '+(off>=FN_OFF_MAX[per]?'disabled ':'')+'title="Seguinte">▶</button>'
+      +(off?'<button class="sw-noprint" onclick="semAnda(0)">Hoje</button>':'')
+    +'</div></div>'
+    +'<div class="at-card"><div class="at-ct">'+(fut?'A meta e o que já está agendado':'Meta x realizado')
+      +'<span>'+(fut?'reuniões com data e negócios com data de boleta neste período':'clique num número para ver quem')+'</span></div>'
+      +fnFunis(D)+fnMetasForm()+'</div>'
+    +blocoReu
     +'<div class="sw-2c">'
-      +'<div class="at-card"><div class="at-ct">Negócios fechados<span>boletados nesta semana</span></div>'+semFechados(D)+'</div>'
-      +'<div class="at-card"><div class="at-ct">Precisa de você'
-        +'<span>reunião que passou sem desfecho, ou voltou para agendar sem registrar o no show</span></div>'
-        +semAcao(D)+'</div>'
+      +'<div class="at-card"><div class="at-ct">Negócios para fechar<span>data de boleta neste período, ainda sem boletar</span></div>'+fnAFecharHtml(D)+'</div>'
+      +(fut?'<div class="at-card"><div class="at-ct">Topou, sem data de boleta<span>promessa dada que ainda não tem dia para sair</span></div>'+fnSemData(D)+'</div>'
+        :'<div class="at-card"><div class="at-ct">Negócios fechados<span>boletados neste período</span></div>'+semFechados(D)+'</div>')
     +'</div>'
-    +'<div class="at-card"><div class="at-ct">'+semProx(D).rot
-      +'<span>o que já está assumido para '+semProx(D).sub+' · clique em qualquer número para ver quem</span></div>'
-      +semProxHtml(D)+'</div>';
+    +(!fut&&per!=='mes'?'<div class="at-card"><div class="at-ct">Precisa de você'
+        +'<span>reunião que passou sem desfecho, ou voltou para agendar sem registrar o no show</span></div>'
+        +semAcao(D)+'</div>':'');
 }
-
+// cards em Topou / A boletar sem data de boleta: o que pode entrar na semana se alguém marcar o dia
+function fnSemData(D){
+  const E=dsEsc;
+  const l=D.rows.filter(r=>!isBol(r)&&!isPerdida(r)&&(etapaFunil(r)==='topou'||isABoletar(r))&&!parseDataBoleta(r.data_boleta))
+    .sort((a,b)=>(b.atual||b.pipe||0)-(a.atual||a.pipe||0));
+  if(!l.length)return '<div class="sw-vz">Todo negócio que topou já tem data de boleta.</div>';
+  const tot=l.reduce((s,r)=>s+(r.atual||r.pipe||0),0);
+  return '<div class="sw-fc">'+l.slice(0,15).map(r=>'<div class="sq-fl" onclick="openEdit(\''+r.id+'\')"><b>'+E(r.cliente||'Cliente')+'</b>'
+      +'<small>'+E([(AREAS[r.area]||{}).name,r.responsavel,r.sc].filter(Boolean).join(' · '))+'</small>'
+      +'<em>'+((r.atual||r.pipe)?fmtR(r.atual||r.pipe):'sem valor')+'</em></div>').join('')
+    +(l.length>15?'<div class="sw-vz">+ '+(l.length-15)+' além destes</div>':'')
+    +'<div class="sw-fc-t"><span>'+l.length+' negócio'+(l.length===1?'':'s')+'</span><b>'+fmtR(tot)+'</b></div></div>';
+}
 // ══ TAREFAS ══════════════════════════════════════════════════════════════
 // A regra não é "tem TODO?". É se o card tem um próximo passo VÁLIDO PARA A
 // COLUNA ONDE ELE ESTÁ: quem está em reunião precisa de data, e data que
