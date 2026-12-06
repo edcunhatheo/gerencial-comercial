@@ -507,7 +507,7 @@ tr.bol td{background:var(--green-bg)}
 .fq-t .v{font-weight:700;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 .fq-t .vazia td{text-align:center;color:var(--muted-l);cursor:default}
 .fq-t .vazia:hover td{background:transparent}
-/* ══ A SEMANA NUM QUADRO (Dashboard) ══ */
+/* ══ A SEMANA: quadro dia a dia ══ */
 .sq-card{margin-bottom:16px}
 .sq-nav{margin-left:auto;display:flex;gap:4px}
 .sq-nav button{font-size:11px;font-weight:700;padding:3px 9px;border:1px solid var(--border);border-radius:4px;background:var(--card);color:var(--text);cursor:pointer}
@@ -549,6 +549,52 @@ tr.bol td{background:var(--green-bg)}
 .sq-fl small{grid-column:1;font-size:10.5px;color:var(--muted)}
 .sq-fl em{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;font-weight:800;color:var(--green);font-size:13px}
 @media(max-width:900px){.sq-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.sq-pe{grid-template-columns:1fr}}
+.sq-it u{display:block;text-decoration:none;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--sqc);margin-top:2px;filter:brightness(.85)}
+.sq-it.sw-it-porvir u{color:var(--muted)}
+.sq-it.sw-it-nos b,.sq-it.sw-it-nosinf b,.sq-it.sw-it-fora b{text-decoration:line-through;text-decoration-color:var(--muted-l)}
+.sw-dd-ok{font-size:10px;color:var(--muted);margin:-3px 0 6px}
+/* ── A SEMANA: objetivo ── */
+.at-card.sw-ob{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;padding:22px 26px;background:linear-gradient(120deg,#3B0F1A,#7A2233 60%,#9B3A4C);color:#fff;border:0}
+.sw-ob-anel{width:112px;height:112px;border-radius:50%;background:conic-gradient(#F7D98B calc(var(--p)*1%),rgba(255,255,255,.16) 0);display:grid;place-items:center}
+.sw-ob-anel>div{width:88px;height:88px;border-radius:50%;background:#5A1826;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.sw-ob-anel b{font-size:24px;font-weight:800;line-height:1}
+.sw-ob-anel span{font-size:9.5px;opacity:.8;margin-top:3px}
+.sw-ob-t{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;opacity:.75}
+.sw-ob-txt{font-family:Georgia,'Times New Roman',serif;font-size:21px;line-height:1.3;margin-top:5px}
+.sw-ob-fr{font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.4;margin-top:6px}
+.sw-ob-fr b{color:#F7D98B}
+.sw-ob-mini{font-size:12px;opacity:.8;margin-top:8px}
+.sw-ob-ed{margin-top:10px;font-size:12px}
+.sw-ob-ed summary{cursor:pointer;font-weight:700;color:#F7D98B}
+.sw-ob-f{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.sw-ob-f input{flex:1 1 180px;font-size:12.5px;padding:7px 9px;border:1px solid rgba(255,255,255,.3);border-radius:4px;background:rgba(255,255,255,.1);color:#fff}
+.sw-ob-f input::placeholder{color:rgba(255,255,255,.6)}
+.sw-ob-f input#sq-ov{flex:0 1 170px}
+.sw-ob-f button{font-size:12px;font-weight:800;padding:7px 16px;border:0;border-radius:4px;background:#F7D98B;color:#3B0F1A;cursor:pointer}
+/* ── A SEMANA: funil ── */
+.sw-fn-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 12px}
+.sw-fn-top b{color:var(--text)}
+.sw-fn-top .clic{cursor:pointer}.sw-fn-top .clic:hover{color:var(--wine)}
+.sw-fn{display:flex;flex-direction:column;gap:4px}
+.sw-fn-l{display:grid;grid-template-columns:170px minmax(0,1fr) 150px;align-items:center;gap:14px}
+.sw-fn-r{text-align:right}
+.sw-fn-r b{display:block;font-size:12.5px;font-weight:800;color:var(--text)}
+.sw-fn-r i{display:block;font-style:normal;font-size:10.5px;color:var(--muted)}
+.sw-fn-b{display:flex;justify-content:center}
+.sw-fn-f{height:50px;display:flex;align-items:center;justify-content:center;gap:12px;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,16px 100%);transition:filter .12s}
+.sw-fn-f.clic{cursor:pointer}.sw-fn-f.clic:hover{filter:brightness(1.1)}
+.sw-fn-f b{font-size:22px;font-weight:800}
+.sw-fn-f em{font-style:normal;font-size:13px;font-weight:800;opacity:.92;padding-left:12px;border-left:1px solid currentColor}
+.sw-fn-c b{font-size:16px;font-weight:800;color:var(--text)}
+.sw-fn-c i{font-style:normal;font-size:10.5px;color:var(--muted);margin-left:5px}
+.sw-fn-c span{display:block;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--wine)}
+.sw-fn-c.pior b{color:var(--wine)}
+/* ── A SEMANA: fechados ── */
+.sw-2c{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.sw-2c>.at-card{margin-bottom:16px}
+.sw-fc-t{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--wine);margin-top:4px;padding-top:8px;font-size:12px;color:var(--muted)}
+.sw-fc-t b{font-size:18px;color:var(--wine)}
+@media(max-width:900px){.at-card.sw-ob{grid-template-columns:1fr}.sw-fn-l{grid-template-columns:110px minmax(0,1fr) 80px;gap:8px}.sw-fn-c i{display:none}.sw-2c{grid-template-columns:1fr}}
 /* ══ CAIXA DE GESTO ══ */
 #modal-gesto .modal{padding:0}
 #modal-gesto.larga .modal{max-width:780px!important}
@@ -3246,7 +3292,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261206-1000';
+const APP_VERSION='20261206-1100';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -4268,27 +4314,22 @@ function dsMarcadas(area,de,ate){
   const acont=rowsA.filter(r=>!!aconteceuNoPeriodo(r,de,ate));
   return{mar:mar.map(card).filter(r=>!r||!r.area||dsNaArea(r)),mac:acont};
 }
-// ══ A SEMANA NUM QUADRO (Dashboard) ══
-// As reuniões dia a dia com o nome de cada cliente, os negócios fechados na
-// semana e o objetivo que o diretor escreveu para ela. Entra no Print do resumo.
+// ══ A SEMANA: OBJETIVO, FUNIL, DIA A DIA E FECHADOS ══
+// O objetivo que o diretor escreve para a semana, o funil do toque até a
+// boleta (com onde ele mais vaza), as reuniões dia a dia com o nome de cada
+// cliente e os negócios que fecharam. Tudo no mesmo recorte da aba A semana.
 const AREA_SQ_OBJ='sq_obj';   // metas: produto = "seg|area|empresa§texto", meta_valor = R$
 const SQ_DN=['dom','seg','ter','qua','qui','sex','sáb'];
-function sqSemana(){
-  const off=window._sqOff|0,h=new Date(),a=new Date(h);
-  a.setDate(h.getDate()-((h.getDay()+6)%7)+7*off);
-  const dia=i=>{const d=new Date(a);d.setDate(a.getDate()+i);return localISO(d)};
-  return{ini:dia(0),fim:dia(6),todos:[0,1,2,3,4,5,6].map(dia),off};
-}
-const sqChave=(W,s)=>W.ini+'|'+(s.area||'todas')+'|'+(empAtual()||'todas');
-function sqObjRow(W,s){
-  const k=sqChave(W,s);
+const sqChave=J=>J.de+'|'+(atArea()||'todas')+'|'+(empAtual()||'todas');
+function sqObjRow(J){
+  const k=sqChave(J);
   return (METAS_RAW||[]).find(x=>x.area===AREA_SQ_OBJ&&String(x.produto||'').split('§')[0]===k);
 }
 async function sqSalvaObj(){
-  const s=dsSt(),W=sqSemana();
+  const J=semJanela();
   const v=parseMoeda((document.getElementById('sq-ov')||{}).value||'');
   const txt=String((document.getElementById('sq-ot')||{}).value||'').trim().replace(/§/g,'');
-  const produto=sqChave(W,s)+'§'+txt,m=sqObjRow(W,s);
+  const produto=sqChave(J)+'§'+txt,m=sqObjRow(J);
   try{
     if(m){await db('PATCH','metas',{produto,meta_valor:v||0},'id=eq.'+m.id);m.produto=produto;m.meta_valor=v||0}
     else{
@@ -4296,66 +4337,103 @@ async function sqSalvaObj(){
       const res=await db('POST','metas',nova);
       (METAS_RAW=METAS_RAW||[]).push(normalizaMeta(Object.assign(nova,(Array.isArray(res)&&res[0])||{id:'tmp'+Date.now()})));
     }
-    showToast('Objetivo da semana salvo',true);renderDashboard();
+    showToast('Objetivo da semana salvo',true);renderSemana();
   }catch(e){showToast('Não consegui salvar: '+e.message)}
 }
-// como a reunião daquele dia terminou
-function sqStatus(r,d,hoje){
-  if(aconteceuNoPeriodo(r,d,'9999-12-31'))return 'feita';
-  if((r.historico||[]).some(h=>ehNoShow(h)&&(isoHist(h.data)||'')>=d))return 'noshow';
-  if(d<hoje)return 'pend';
-  return 'ag';
+// ── 1. o objetivo: o que a semana precisa entregar, e quanto já entregou ──
+function semObjetivo(D){
+  const E=dsEsc,J=D.J,m=sqObjRow(J);
+  const objV=m?(+m.meta_valor||0):0,objT=m?String(m.produto||'').split('§').slice(1).join('§'):'';
+  const vol=D.ap.vol||0,nBol=(D.ap.n||{}).bol||0;
+  const pct=objV?Math.round(vol/objV*100):0;
+  const falta=Math.max(0,objV-vol);
+  const fez=D.porEst.fez.length+D.porEst.andou.length;
+  const anel='<div class="sw-ob-anel" style="--p:'+Math.min(100,pct)+'"><div><b>'+(objV?pct+'%':'—')+'</b><span>do objetivo</span></div></div>';
+  const frase=objV
+    ?(vol>=objV
+      ?'Objetivo batido: <b>'+fmtR(vol)+'</b> boletados de <b>'+fmtR(objV)+'</b>.'
+      :'Faltam <b>'+fmtR(falta)+'</b> para o objetivo de <b>'+fmtR(objV)+'</b> — '+fmtR(vol)+' já boletados.')
+    :(objT?'':'Qual é o objetivo desta semana? Defina quanto o time precisa boletar.');
+  const pode=mandaNaArea();
+  return '<div class="at-card sw-ob">'+anel
+    +'<div class="sw-ob-c"><div class="sw-ob-t">Objetivo da semana · '+J.sub+'</div>'
+      +(objT?'<div class="sw-ob-txt">'+E(objT)+'</div>':'')
+      +(frase?'<div class="sw-ob-fr">'+frase+'</div>':'')
+      +'<div class="sw-ob-mini">'+nBol+' negócio'+(nBol===1?'':'s')+' fechado'+(nBol===1?'':'s')
+        +' · '+fez+' de '+D.reus.length+' reuniões aconteceram</div>'
+      +(pode?'<details class="sw-ob-ed sw-noprint"'+(objV||objT?'':' open')+'><summary>'+(objV||objT?'Editar':'Definir')+' objetivo</summary>'
+        +'<div class="sw-ob-f"><input id="sq-ov" placeholder="Valor a boletar (R$)" value="'+(objV?fmtMoedaBR(objV):'')+'">'
+        +'<input id="sq-ot" placeholder="O que a semana precisa entregar (ex.: 3 boletas de consórcio)" value="'+E(objT)+'">'
+        +'<button onclick="sqSalvaObj()">Salvar</button></div></details>':'')
+    +'</div></div>';
 }
-const SQ_ST={feita:'aconteceu',ag:'agendada',pend:'sem desfecho',noshow:'no show'};
-function dsSemanaQuadro(s){
-  const W=sqSemana(),hoje=localISO(new Date()),E=dsEsc;
-  const base=dsBase().filter(r=>norm(r.sc||'')!=='nao se aplica');
-  const porDia={};
-  base.forEach(r=>{const d=isoDia(r.reuniao_data);if(d&&d>=W.ini&&d<=W.fim)(porDia[d]=porDia[d]||[]).push(r)});
-  // segunda a sexta sempre; sábado e domingo só se tiver reunião
-  const dias=W.todos.filter((d,i)=>i<5||(porDia[d]||[]).length);
-  const nReu=dias.reduce((n,d)=>n+(porDia[d]||[]).length,0);
-  let nFeita=0;
+// ── 2. o funil: do toque até a boleta, com a conversão de cada degrau ──
+// A forma é sempre de funil (cada degrau um pouco mais estreito) — o tamanho
+// real está no número, não na largura: ligações conta cliente tocado e
+// reunião conta compromisso, e uma barra proporcional sumiria lá embaixo.
+const SW_FUNIL_COR=['#EAD7DB','#DDBCC3','#C9939E','#A9677A','#7A2233','#4E1420'];
+function semFunil(D){
+  const n=D.ap.n||{};
+  const fez=D.porEst.fez.length,andou=D.porEst.andou.length;
+  const emFechL=D.porEst.fez.concat(D.porEst.andou).filter(r=>['conf','topou','bol'].includes(etapaFunil(r)));
+  const volFech=emFechL.reduce((s,r)=>s+(r.atual||r.pipe||0),0);
+  const P=[
+    {k:'lig',        rot:'Ligações',            sub:'clientes tocados',            v:n.lig||0, de:''},
+    {k:'mar',        rot:'Reuniões marcadas',   sub:'agendadas na semana',         v:n.mar||0, de:'das ligações'},
+    {k:'tinham',     rot:'Reuniões na agenda',  sub:'com data nesta semana',       v:D.reus.length, de:'das marcadas'},
+    {k:'aconteceram',rot:'Aconteceram',         sub:fez+' no botão · '+andou+' pelo card',v:fez+andou, de:'da agenda'},
+    {k:'fechamento', rot:'Em fechamento',       sub:'confirmando, topou ou boletou',v:emFechL.length,vol:volFech, de:'das que aconteceram'},
+    {k:'bol',        rot:'Boletadas',           sub:'viraram receita',             v:n.bol||0, vol:D.ap.vol||0, de:'do fechamento'},
+  ];
+  P.forEach((p,i)=>{const a=i?P[i-1].v:0;p.conv=i&&a?Math.round(p.v/a*100):null});
+  // onde mais vaza: a menor conversão (só entre degraus que tinham o que converter)
+  let pior=-1;P.forEach((p,i)=>{if(p.conv!=null&&P[i-1].v>=3&&(pior<0||p.conv<P[pior].conv))pior=i});
+  const larg=[100,88,76,64,53,43];
+  const linhas=P.map((p,i)=>{
+    const cor=SW_FUNIL_COR[i],claro=i<2;
+    return '<div class="sw-fn-l">'
+      +'<div class="sw-fn-r"><b>'+p.rot+'</b><i>'+p.sub+'</i></div>'
+      +'<div class="sw-fn-b"><div class="sw-fn-f'+(p.v?' clic':'')+'" style="width:'+larg[i]+'%;background:'+cor+';color:'+(claro?'#3B0F1A':'#fff')+'"'
+        +(p.v?' onclick="semAbrir(\''+p.k+'\')" title="Ver as '+p.v+' — '+p.rot.toLowerCase()+'"':'')+'>'
+        +'<b>'+p.v+'</b>'+(p.vol!=null?'<em>'+fmtR(p.vol)+'</em>':'')+'</div></div>'
+      +'<div class="sw-fn-c'+(i===pior?' pior':'')+'">'+(p.conv!=null?'<b>'+p.conv+'%</b><i>'+p.de+'</i>'
+        +(i===pior?'<span>maior vazamento</span>':''):'')+'</div>'
+      +'</div>';
+  }).join('');
+  const topo='<div class="sw-fn-top"><span class="clic" onclick="semAbrir(\'entraram\')"><b>'+D.entraram+'</b> oportunidades novas entraram no funil</span>'
+    +(pior>0?'<span>O funil mais vaza entre <b>'+P[pior-1].rot.toLowerCase()+'</b> e <b>'+P[pior].rot.toLowerCase()+'</b>: só '+P[pior].conv+'% passaram.</span>':'')+'</div>';
+  return topo+'<div class="sw-fn">'+linhas+'</div>';
+}
+// ── 3. o compromisso dia a dia: cada reunião com o nome do cliente ──
+function semDiaADia(D){
+  const E=dsEsc,hoje=today();
+  const porDia={};D.reus.forEach(r=>{const d=semDiaReu(r);(porDia[d]=porDia[d]||[]).push(r)});
+  const todos=[0,1,2,3,4,5,6].map(i=>{const d=cfDate(D.J.de);d.setDate(d.getDate()+i);return localISO(d)});
+  const dias=todos.filter((d,i)=>i<5||(porDia[d]||[]).length);
   const col=d=>{
     const l=(porDia[d]||[]).sort((a,b)=>(horaReuniao(a)||'99').localeCompare(horaReuniao(b)||'99'));
-    const dt=cfDate(d);
-    return '<div class="sq-dia'+(d===hoje?' hoje':'')+'"><div class="sq-dh"><b>'+SQ_DN[dt.getDay()]+' '+brData(d).slice(0,5)+'</b><span>'+l.length+'</span></div>'
-      +(l.length?l.map(r=>{const st=sqStatus(r,d,hoje);if(st==='feita')nFeita++;
-        return '<div class="sq-it sq-'+st+'" title="'+SQ_ST[st]+'" onclick="openEdit(\''+r.id+'\')">'
+    const ok=l.filter(r=>['fez','andou'].includes(semClassif(r))).length;
+    return '<div class="sq-dia'+(d===hoje?' hoje':'')+'"><div class="sq-dh"><b>'+SQ_DN[cfDate(d).getDay()]+' '+brData(d).slice(0,5)+'</b>'
+      +'<span>'+l.length+'</span></div>'
+      +(l.length&&d<=hoje?'<div class="sw-dd-ok">'+ok+' de '+l.length+' aconteceram</div>':'')
+      +(l.length?l.map(r=>{const k=semClassif(r),S=SEM_EST[k];
+        return '<div class="sq-it sw-it-'+k+'" style="--sqc:'+S.cor+'" title="'+S.rot+' — '+S.ajuda+'" onclick="openEdit(\''+r.id+'\')">'
           +'<i>'+(horaReuniao(r)||'--:--')+'</i><b>'+E(r.cliente||'Cliente')+'</b>'
-          +'<small>'+E([r.responsavel,(AREAS[r.area]||{}).name].filter(Boolean).join(' · '))+'</small></div>'}).join('')
+          +'<small>'+E([r.responsavel,(AREAS[r.area]||{}).name,semEhR2(r)?'R2':'R1'].filter(Boolean).join(' · '))+'</small>'
+          +'<u>'+S.rot+'</u></div>'}).join('')
         :'<div class="sq-vz">—</div>')+'</div>';
   };
-  const cols=dias.map(col).join('');
-  const fech=base.filter(r=>isBol(r)&&dsDentro(dsDataBol(r),W.ini,W.fim)).sort((a,b)=>(b.atual||0)-(a.atual||0));
-  const vFech=fech.reduce((t,r)=>t+(r.atual||0),0);
-  const m=sqObjRow(W,s),objV=m?(+m.meta_valor||0):0,objT=m?String(m.produto||'').split('§').slice(1).join('§'):'';
-  const pct=objV?Math.min(100,Math.round(vFech/objV*100)):0;
-  const pode=mandaNaArea();
-  const rot=W.off===0?'Esta semana':W.off===-1?'Semana passada':W.off===1?'Semana que vem':'Semana';
-  const obj='<div class="sq-obj"><div class="sq-t">Objetivo da semana</div>'
-    +(objV||objT
-      ?'<div class="sq-ov">'+(objV?fmtR(objV):'')+'</div>'+(objT?'<div class="sq-otx">'+E(objT)+'</div>':'')
-        +(objV?'<div class="sq-bar"><i style="width:'+pct+'%"></i></div><div class="sq-pc">'+fmtR(vFech)+' fechados · <b>'+pct+'%</b> do objetivo</div>':'')
-      :'<div class="sq-otx" style="color:var(--muted)">Ainda sem objetivo para esta semana.</div>')
-    +(pode?'<details class="sq-ed"'+(objV||objT?'':' open')+'><summary>'+(objV||objT?'Editar':'Definir')+' objetivo</summary>'
-      +'<input id="sq-ov" class="sq-in" placeholder="Valor (R$)" value="'+(objV?fmtMoedaBR(objV):'')+'">'
-      +'<input id="sq-ot" class="sq-in" placeholder="O que a semana precisa entregar (ex.: 3 boletas de consórcio)" value="'+E(objT)+'">'
-      +'<button class="btn wine sm" onclick="sqSalvaObj()">Salvar</button></details>':'')
-    +'</div>';
-  const fechHtml='<div class="sq-fech"><div class="sq-t">Negócios fechados <span>'+fech.length+' · '+fmtR(vFech)+'</span></div>'
-    +(fech.length?fech.map(r=>'<div class="sq-fl" onclick="openEdit(\''+r.id+'\')"><b>'+E(r.cliente||'Cliente')+'</b>'
-        +'<small>'+E([(AREAS[r.area]||{}).name,r.responsavel,brData(dsDataBol(r)).slice(0,5)].filter(Boolean).join(' · '))+'</small>'
-        +'<em>'+fmtR(r.atual||0)+'</em></div>').join('')
-      :'<div class="sq-vz">Nenhuma boleta nesta semana ainda.</div>')+'</div>';
-  return '<div class="ds-card sq-card"><div class="ds-h" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">A semana num quadro'
-      +'<span class="ds-sub">'+rot+' · '+brData(W.ini).slice(0,5)+' a '+brData(W.fim).slice(0,5)+' · '+nReu+' reuni'+(nReu===1?'ão':'ões')+', '+nFeita+' aconteceram</span>'
-      +'<span class="sq-nav"><button onclick="window._sqOff=(window._sqOff|0)-1;renderDashboard()" title="Semana anterior">◀</button>'
-      +(W.off?'<button onclick="window._sqOff=0;renderDashboard()">Hoje</button>':'')
-      +'<button onclick="window._sqOff=(window._sqOff|0)+1;renderDashboard()" title="Semana seguinte">▶</button></span></div>'
-    +'<div class="sq-leg"><span class="sq-feita">aconteceu</span><span class="sq-ag">agendada</span><span class="sq-pend">sem desfecho</span><span class="sq-noshow">no show</span></div>'
-    +'<div class="sq-grid" style="grid-template-columns:repeat('+dias.length+',minmax(0,1fr))">'+cols+'</div>'
-    +'<div class="sq-pe">'+obj+fechHtml+'</div></div>';
+  return '<div class="sq-grid" style="grid-template-columns:repeat('+dias.length+',minmax(0,1fr));margin-top:14px">'+dias.map(col).join('')+'</div>';
+}
+// ── 4. os negócios fechados na semana ──
+function semFechados(D){
+  const E=dsEsc,l=semItens('bol',D).sort((a,b)=>((b.r.atual||0)-(a.r.atual||0)));
+  if(!l.length)return '<div class="sw-vz">Nenhuma boleta nesta semana ainda.</div>';
+  return '<div class="sw-fc">'+l.map(x=>'<div class="sq-fl" onclick="'+(String(x.r.id).indexOf('aj:')===0?'':'openEdit(\''+x.r.id+'\')')+'">'
+      +'<b>'+E(x.r.cliente||'Cliente')+'</b>'
+      +'<small>'+E([(AREAS[x.r.area]||{}).name,x.r.responsavel||x.quem,x.quando?brData(x.quando).slice(0,5):''].filter(Boolean).join(' · '))+'</small>'
+      +'<em>'+(x.r.atual?fmtR(x.r.atual):'sem valor')+'</em></div>').join('')
+    +'<div class="sw-fc-t"><span>'+l.length+' negócio'+(l.length===1?'':'s')+'</span><b>'+fmtR(D.ap.vol||0)+'</b></div></div>';
 }
 // ── PRINT DO RESUMO: a faixa da meta, os 3 números de dinheiro e o quadro de reuniões ──
 async function dsPrint(){
@@ -4381,9 +4459,6 @@ async function dsPrint(){
   const rc=document.createElement('div');rc.className=reuCard.className;
   const hd=reuCard.querySelector('.ds-h');if(hd)rc.appendChild(hd.cloneNode(true));
   rc.appendChild(reu.cloneNode(true));ds.appendChild(rc);
-  // a semana num quadro: reuniões por dia, fechados e o objetivo (sem os botões de editar)
-  const sq=raiz.querySelector('.sq-card');
-  if(sq){const q=sq.cloneNode(true);q.style.marginTop='14px';q.querySelectorAll('.sq-ed,.sq-nav').forEach(x=>x.remove());ds.appendChild(q)}
   document.body.appendChild(palco);
   try{
     if(document.fonts&&document.fonts.ready)await document.fonts.ready;
@@ -4641,7 +4716,6 @@ function renderDashboard(c=document.getElementById('main-content')){
   // com "Todas" as áreas, os quadros de desempenho por área (os mesmos do Guia do dia)
   // "Todas": os quadros por área. Uma área escolhida: a faixa com o resumo e a meta dela.
   c.innerHTML='<div class="ds">'+filtros+(s.area?hero:'<div class="ds-areas">'+blocoAreasHtml()+'</div>')+kpis
-    +dsSemanaQuadro(s)
     +'<div class="ds-grid2">'+reunioes+gaps+'</div>'
     +'<div class="ds-grid2">'+blocoArea+funil+'</div>'
     +hist+elenco+blocoMetas+'</div>';
@@ -6597,7 +6671,7 @@ function semBaixarLista(k){
   a.click();URL.revokeObjectURL(a.href);
   showToast(itens.length+' linha'+(itens.length===1?'':'s')+' no CSV',true);
 }
-function semAnda(n){window._semOff=Math.min(0,(window._semOff|0)+n);renderSemana()}
+function semAnda(n){window._semOff=Math.min(1,(window._semOff|0)+n);renderSemana()}
 function renderSemana(c=document.getElementById('main-content')){
   const D=semDados(),J=D.J;
   const fez=D.porEst.fez.length,andou=D.porEst.andou.length;
@@ -6613,22 +6687,26 @@ function renderSemana(c=document.getElementById('main-content')){
     +'<div class="at-semana">'
       +'<button onclick="semAnda(-1)" title="Semana anterior">◀</button>'
       +'<b>'+J.rot+'</b><span>'+J.sub+'</span>'
-      +'<button onclick="semAnda(1)" '+((window._semOff|0)>=0?'disabled ':'')+'title="Semana seguinte">▶</button>'
+      +'<button onclick="semAnda(1)" '+((window._semOff|0)>=1?'disabled ':'')+'title="Semana seguinte">▶</button>'
     +'</div>'
-    +'<div class="at-card"><div class="at-ct">O compromisso da semana'
-      +'<span>'+D.reus.length+' reuni'+(D.reus.length===1?'ão tinha':'ões tinham')+' data aqui · clique numa faixa para ver quem</span>'
-      +(D.reus.length?'<button class="btn sm" style="margin-left:auto" onclick="semAbrir(\'tinham\')">Ver as '+D.reus.length+' →</button>':'')+'</div>'
-      +'<div class="sw-placar"><b>'+entregues+'</b> de <b>'+D.reus.length+'</b> entregues'
+    +semObjetivo(D)
+    +'<div class="at-card"><div class="at-ct">O funil da semana<span>do primeiro toque até a boleta · clique num degrau para ver quem</span></div>'
+      +semFunil(D)+'</div>'
+    +'<div class="at-card"><div class="at-ct">As reuniões, dia a dia'
+      +'<span>'+D.reus.length+' reuni'+(D.reus.length===1?'ão tinha':'ões tinham')+' data aqui · clique numa faixa ou num nome</span>'
+      +(D.reus.length?'<button class="btn sm sw-noprint" style="margin-left:auto" onclick="semAbrir(\'tinham\')">Ver as '+D.reus.length+' →</button>':'')+'</div>'
+      +'<div class="sw-placar"><b>'+entregues+'</b> de <b>'+D.reus.length+'</b> aconteceram'
         +'<i>'+fez+' registradas no botão · '+andou+' provadas pelo movimento do card</i></div>'
-      +semBarra(D)+'</div>'
-    +'<div class="at-card"><div class="at-ct">A esteira<span>do que entrou até o que boletou, com a conversão de cada degrau</span></div>'
-      +semEsteira(D)+'</div>'
+      +semBarra(D)+(D.reus.length?semDiaADia(D):'')+'</div>'
+    +'<div class="sw-2c">'
+      +'<div class="at-card"><div class="at-ct">Negócios fechados<span>boletados nesta semana</span></div>'+semFechados(D)+'</div>'
+      +'<div class="at-card"><div class="at-ct">Precisa de você'
+        +'<span>reunião que passou sem desfecho, ou voltou para agendar sem registrar o no show</span></div>'
+        +semAcao(D)+'</div>'
+    +'</div>'
     +'<div class="at-card"><div class="at-ct">'+semProx(D).rot
       +'<span>o que já está assumido para '+semProx(D).sub+' · clique em qualquer número para ver quem</span></div>'
-      +semProxHtml(D)+'</div>'
-    +'<div class="at-card"><div class="at-ct">Precisa de você'
-      +'<span>reunião que passou e não teve desfecho, ou voltou para agendar sem registrar o no show</span></div>'
-      +semAcao(D)+'</div>';
+      +semProxHtml(D)+'</div>';
 }
 
 // ══ TAREFAS ══════════════════════════════════════════════════════════════
@@ -15661,7 +15739,8 @@ async function semBaixarPrint(){
   const el=document.getElementById('main-content');
   const bg=getComputedStyle(document.body).backgroundColor||'#FAF8F6';
   try{
-    const c=await html2canvas(el,{scale:2,backgroundColor:bg,useCORS:true});
+    const c=await html2canvas(el,{scale:2,backgroundColor:bg,useCORS:true,
+      ignoreElements:x=>!!(x.classList&&x.classList.contains('sw-noprint'))});
     const a=document.createElement('a');
     a.download='semana-'+semJanela().de+'.png';
     a.href=c.toDataURL('image/png');a.click();
