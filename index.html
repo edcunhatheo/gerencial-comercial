@@ -635,6 +635,53 @@ tr.bol td{background:var(--green-bg)}
 .sq-grid.fn-dia1 .sq-dia{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;align-items:start}
 .sq-grid.fn-dia1 .sq-dh,.sq-grid.fn-dia1 .sw-dd-ok{grid-column:1/-1}
 @media(max-width:900px){.fn-l{grid-template-columns:90px minmax(0,1fr) 70px minmax(0,1fr);gap:6px}.fn-f b{font-size:16px}.fn-f em{display:none}.fn-c small{display:none}.fn-t{font-size:11px}}
+/* ── A SEMANA QUE VEM ── */
+.px-card{padding:20px 22px}
+.px-l{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;padding:16px 0;border-bottom:1px solid var(--border-l)}
+.px-l:first-child{padding-top:4px}.px-l:last-child{border-bottom:0;padding-bottom:4px}
+.px-fb{display:flex;flex-direction:column;align-items:center}
+.px-f{height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,16px 100%)}
+.px-f b{font-size:24px;font-weight:800;line-height:1}
+.px-f em{font-style:normal;font-size:12.5px;font-weight:800;opacity:.92;margin-top:3px}
+.px-ft{text-align:center;margin-top:8px}
+.px-ft b{display:block;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--text)}
+.px-ft i{display:block;font-style:normal;font-size:11px;color:var(--muted);margin-top:2px}
+.px-c{min-width:0}
+.px-dias{display:grid;gap:8px}
+.px-dia{background:var(--surf2);border:1px solid var(--border-l);border-radius:6px;padding:7px;min-width:0}
+.px-dh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.px-dh b{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.px-dh span{font-size:16px;font-weight:800;color:var(--wine)}
+.px-r{background:var(--card);border:1px solid var(--border-l);border-left:3px solid var(--wine);border-radius:4px;padding:4px 6px;margin-bottom:4px;cursor:pointer}
+.px-r i{font-style:normal;font-size:9.5px;font-weight:800;color:var(--muted);margin-right:4px}
+.px-r b{font-size:11px;font-weight:700;word-break:break-word}
+.px-r small{display:block;font-size:9.5px;color:var(--muted)}
+.px-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
+.px-it{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;padding:6px 0;border-bottom:1px solid var(--border-l);cursor:pointer}
+.px-it:hover b{color:var(--wine)}
+.px-it b{font-size:12.5px;color:var(--text)}
+.px-it small{grid-column:1;font-size:10.5px;color:var(--muted)}
+.px-it em{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;font-weight:800;font-size:13px;color:var(--wine)}
+.px-ds{color:var(--wine);font-weight:700}
+.px-sd{color:var(--muted-l)}
+.px-atr{color:var(--red);font-weight:700}
+.px-vz{font-size:12px;color:var(--muted-l);padding:6px 2px}
+.px-mg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.px-mg>div{border:1px solid var(--border-l);border-radius:6px;padding:10px 12px;background:var(--surf2)}
+.px-mg span{display:block;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.px-mg b{display:block;font-size:22px;font-weight:800;color:var(--text);margin-top:3px}
+.px-mg b.px-baixo{color:var(--red)}
+.px-mg i{display:block;font-style:normal;font-size:10.5px;color:var(--muted);margin-top:2px}
+.px-bar{display:flex;height:12px;border-radius:6px;background:var(--surf3);overflow:hidden;margin-top:12px}
+.px-bar i{background:#7A2233}.px-bar u{background:#C9939E}
+.px-leg{display:flex;gap:14px;font-size:10.5px;color:var(--muted);margin-top:5px}
+.px-leg span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.px-leg .b::before{background:#7A2233}.px-leg .t::before{background:#C9939E}
+.px-ed{margin-top:12px;font-size:12px}
+.px-ed summary{cursor:pointer;font-weight:700;color:var(--wine);margin-bottom:6px}
+.px-ed input{width:180px;font-size:13px;padding:6px 8px;border:1px solid var(--border);border-radius:4px;background:var(--surf2);color:var(--text);margin-right:8px}
+.px-ed span{font-size:11px;color:var(--muted);margin-left:8px}
+@media(max-width:1000px){.px-l{grid-template-columns:1fr}.px-dias{grid-template-columns:repeat(2,minmax(0,1fr))!important}.px-lista,.px-mg{grid-template-columns:1fr}}
 /* ── A SEMANA: fechados ── */
 .sw-2c{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .sw-2c>.at-card{margin-bottom:16px}
@@ -3338,7 +3385,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261206-1300';
+const APP_VERSION='20261206-1500';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -4086,7 +4133,7 @@ let curView='';
 function buildNav(){
   const isDiretor=USER.perfil==='diretor';
   const tabs=isDiretor
-    ?[['d-dash','Dashboard','painel'],['d-daily','Daily','daily'],['d-ativ','Atividade','ativ'],['d-semana','A semana','semana'],['d-tarefas','Tarefas','tarefas'],['d-guia','Guia do dia','guia'],['d-investor','Investor','carteira'],['d-agenda','Agenda','agenda'],['d-historico','Histórico','hist'],['d-upload','Upload','upload'],['d-usuarios','Usuários','usuar']]
+    ?[['d-dash','Dashboard','painel'],['d-daily','Daily','daily'],['d-ativ','Atividade','ativ'],['d-semana','A semana','semana'],['d-proxsem','A semana que vem','agenda'],['d-tarefas','Tarefas','tarefas'],['d-guia','Guia do dia','guia'],['d-investor','Investor','carteira'],['d-agenda','Agenda','agenda'],['d-historico','Histórico','hist'],['d-upload','Upload','upload'],['d-usuarios','Usuários','usuar']]
     :USER.perfil==='head'
     ?[['d-dash','Dashboard','painel'],['d-ativ','Atividade','ativ'],['d-tarefas','Tarefas','tarefas'],['d-guia','Guia do dia','guia'],['d-agenda','Agenda','agenda'],['d-historico','Histórico','hist'],['a-upload','Subir planilha','upload'],['a-dash','Meu painel','painel']]
     :[['d-dash','Dashboard','painel'],['a-opps','Guia do dia','guia'],['d-tarefas','Tarefas','tarefas'],['d-ativ','Atividade','ativ'],['d-agenda','Agenda','agenda'],['d-metas','Metas','metas'],['d-historico','Histórico','hist'],['a-upload','Subir planilha','upload'],['a-dash','Meu painel','painel']];
@@ -4131,6 +4178,7 @@ function renderCurView(){
   else if(v==='d-ativ')renderAtividade(c);
   else if(v==='d-investor')renderInvestor(c);
   else if(v==='d-semana')renderSemana(c);
+  else if(v==='d-proxsem')renderProxSemana(c);
   else if(v==='d-agenda')renderAgendaExterna(c);
   else if(v==='d-confirma')renderConfirmacoes(c);
   else if(v==='d-historico')renderHistorico(c);
@@ -6914,6 +6962,125 @@ function fnSemData(D){
     +(l.length>15?'<div class="sw-vz">+ '+(l.length-15)+' além destes</div>':'')
     +'<div class="sw-fc-t"><span>'+l.length+' negócio'+(l.length===1?'':'s')+'</span><b>'+fmtR(tot)+'</b></div></div>';
 }
+// ══ A SEMANA QUE VEM ══
+// Um funil só, de cima para baixo, com os nomes ao lado de cada degrau:
+// as reuniões marcadas para a semana que vem, o que está para boletar,
+// o que topou e a meta da semana. É a tela para tirar o print e dizer
+// "essa é a organização da semana".
+const AREA_PX_META='px_meta';   // metas: produto = "segunda|area|empresa", meta_valor = R$
+function pxJanela(){
+  const off=Math.max(1,Math.min(4,window._pxOff||1));
+  const d=new Date();d.setDate(d.getDate()+7*off);
+  const[a,b]=semanaDe(d);
+  return{de:a,ate:b,off,per:'semana',rot:off===1?'A semana que vem':'Semana de '+brData(a).slice(0,5),sub:brData(a)+' a '+brData(b)};
+}
+const pxChave=J=>J.de+'|'+(atArea()||'todas')+'|'+(empAtual()||'todas');
+const pxMetaRow=J=>(METAS_RAW||[]).find(x=>x.area===AREA_PX_META&&String(x.produto||'')===pxChave(J));
+async function pxSalvaMeta(){
+  const J=pxJanela(),v=parseMoeda((document.getElementById('px-mv')||{}).value||''),m=pxMetaRow(J);
+  try{
+    if(m){await db('PATCH','metas',{meta_valor:v||0},'id=eq.'+m.id);m.meta_valor=v||0}
+    else{
+      const nova={mes:MES_COLUNA,assessor:USER.nome,area:AREA_PX_META,produto:pxChave(J),meta_valor:v||0};
+      const res=await db('POST','metas',nova);
+      (METAS_RAW=METAS_RAW||[]).push(Object.assign(nova,(Array.isArray(res)&&res[0])||{id:'tmp'+Date.now()}));
+    }
+    showToast(v?'Meta da semana: '+fmtR(v):'Meta da semana volta a ser a proporcional do mês',true);renderProxSemana();
+  }catch(e){showToast('Não consegui salvar: '+e.message)}
+}
+function pxDados(){
+  const J=pxJanela(),hoje=today();
+  const base=(OPPS_ALL&&OPPS_ALL.length?OPPS_ALL:OPPS).filter(r=>!arquivada(r));
+  const rows=(atArea()?base.filter(r=>r.area===atArea()):base).filter(r=>!isPerdida(r)&&norm(r.sc||'')!=='nao se aplica');
+  const val=r=>r.atual||r.pipe||0;
+  const reus=rows.filter(r=>{const d=semDiaReu(r);return d&&d>=J.de&&d<=J.ate&&!isBol(r)})
+    .sort((a,b)=>semDiaReu(a).localeCompare(semDiaReu(b))||(horaReuniao(a)||'99').localeCompare(horaReuniao(b)||'99'));
+  const dataB=r=>parseDataBoleta(r.data_boleta)||'';
+  const ordB=(a,b)=>((dataB(a)||'9999').localeCompare(dataB(b)||'9999'))||(val(b)-val(a));
+  const aBol=rows.filter(r=>isABoletar(r)&&!isBol(r)).sort(ordB);
+  const top=rows.filter(r=>etapaFunil(r)==='topou'&&!isABoletar(r)&&!isBol(r)).sort(ordB);
+  const soma=l=>l.reduce((s,r)=>s+val(r),0);
+  const m=pxMetaRow(J),metaDig=m&&+m.meta_valor>0?+m.meta_valor:0;
+  const metaProp=fnMetaJanela(J).vol||0;
+  return{J,hoje,reus,aBol,top,soma,val,dataB,meta:metaDig||metaProp,metaDig,metaProp};
+}
+function renderProxSemana(c=document.getElementById('main-content')){
+  const P=pxDados(),J=P.J,E=dsEsc;
+  const optArea='<option value="">Todas as áreas</option>'
+    +areasVis().map(([k,a])=>'<option value="'+k+'"'+(k===atArea()?' selected':'')+'>'+a.name+'</option>').join('');
+  const nR1=P.reus.filter(r=>!semEhR2(r)).length,nR2=P.reus.length-nR1;
+  const vB=P.soma(P.aBol),vT=P.soma(P.top),cob=P.meta?Math.round((vB+vT)/P.meta*100):0;
+  const naSem=l=>l.filter(r=>P.dataB(r)>=J.de&&P.dataB(r)<=J.ate);
+  const linhaCard=(r,extra)=>'<div class="px-it" onclick="openEdit(\''+r.id+'\')"><b>'+E(r.cliente||'Cliente')+'</b>'
+    +'<small>'+E([(AREAS[r.area]||{}).name,r.responsavel].filter(Boolean).join(' · '))+(extra||'')+'</small>'
+    +'<em>'+(P.val(r)?fmtR(P.val(r)):'sem valor')+'</em></div>';
+  const dataTxt=r=>{const d=P.dataB(r);if(!d)return ' · <span class="px-sd">sem data de boleta</span>';
+    const dentro=d>=J.de&&d<=J.ate,atr=d<P.hoje;return ' · <span class="'+(dentro?'px-ds':atr?'px-atr':'')+'">boleta '+brData(d).slice(0,5)+(atr?' · atrasada':'')+'</span>'};
+  // reuniões agrupadas por dia
+  const dias=[];for(const d=cfDate(J.de);localISO(d)<=J.ate;d.setDate(d.getDate()+1))dias.push(localISO(d));
+  const porDia={};P.reus.forEach(r=>(porDia[semDiaReu(r)]=porDia[semDiaReu(r)]||[]).push(r));
+  const diasV=dias.filter(d=>{const w=cfDate(d).getDay();return (w&&w<6)||(porDia[d]||[]).length});
+  const listaReu=P.reus.length?'<div class="px-dias" style="grid-template-columns:repeat('+diasV.length+',minmax(0,1fr))">'+diasV.map(d=>{
+      const l=porDia[d]||[];
+      return '<div class="px-dia"><div class="px-dh"><b>'+SQ_DN[cfDate(d).getDay()]+' '+brData(d).slice(0,5)+'</b><span>'+l.length+'</span></div>'
+        +(l.length?l.map(r=>'<div class="px-r" onclick="openEdit(\''+r.id+'\')"><i>'+(horaReuniao(r)||'--:--')+'</i><b>'+E(r.cliente||'Cliente')+'</b>'
+          +'<small>'+E([r.responsavel,(AREAS[r.area]||{}).name,semEhR2(r)?'R2':'R1'].filter(Boolean).join(' · '))+'</small></div>').join('')
+          :'<div class="px-vz">—</div>')+'</div>'}).join('')+'</div>'
+    :'<div class="px-vz">Nenhuma reunião marcada para '+J.sub+' ainda.</div>';
+  const lista=(l,vazio)=>l.length?'<div class="px-lista">'+l.map(r=>linhaCard(r,dataTxt(r))).join('')+'</div>':'<div class="px-vz">'+vazio+'</div>';
+  const pode=mandaNaArea();
+  const metaHtml='<div class="px-meta">'
+    +'<div class="px-mg"><div><span>Meta da semana</span><b>'+(P.meta?fmtR(P.meta):'—')+'</b>'
+      +'<i>'+(P.metaDig?'definida para esta semana':P.metaProp?'proporcional à meta do mês ('+fnUteis(J.de,J.ate)+' dias úteis)':'sem meta no mês')+'</i></div>'
+    +'<div><span>Para boletar + topadas</span><b>'+fmtR(vB+vT)+'</b><i>'+fmtR(vB)+' para boletar · '+fmtR(vT)+' topadas</i></div>'
+    +'<div><span>Cobertura da meta</span><b class="'+(cob>=100?'':'px-baixo')+'">'+(P.meta?cob+'%':'—')+'</b>'
+      +'<i>'+(P.meta?(vB+vT>=P.meta?'o que já está na mesa cobre a meta':'faltam '+fmtR(P.meta-vB-vT)+' em negócios'):'')+'</i></div></div>'
+    +(P.meta?'<div class="px-bar"><i style="width:'+Math.min(100,P.meta?vB/P.meta*100:0)+'%"></i><u style="width:'+Math.min(100-Math.min(100,vB/P.meta*100),vT/P.meta*100)+'%"></u></div>'
+      +'<div class="px-leg"><span class="b">para boletar</span><span class="t">topadas</span></div>':'')
+    +(pode?'<details class="px-ed sw-noprint"><summary>'+(P.metaDig?'Editar':'Definir')+' a meta desta semana</summary>'
+      +'<input id="px-mv" inputmode="decimal" placeholder="'+(P.metaProp?'proporcional: '+fmtMoedaBR(Math.round(P.metaProp)):'Valor em R$')+'" value="'+(P.metaDig?fmtMoedaBR(P.metaDig):'')+'">'
+      +'<button class="btn wine sm" onclick="pxSalvaMeta()">Salvar</button><span>vazio = proporcional à meta do mês</span></details>':'')
+    +'</div>';
+  const etapa=(i,rot,n,sub,vol,conteudo)=>'<div class="px-l">'
+    +'<div class="px-fb"><div class="px-f" style="width:'+[100,86,72,58][i]+'%;background:'+['#C9939E','#A9677A','#7A2233','#4E1420'][i]+'">'
+      +'<b>'+n+'</b>'+(vol!=null?'<em>'+fmtR(vol)+'</em>':'')+'</div>'
+      +'<div class="px-ft"><b>'+rot+'</b><i>'+sub+'</i></div></div>'
+    +'<div class="px-c">'+conteudo+'</div></div>';
+  c.innerHTML='<div class="mc-top">'
+    +'<div><h2 class="mc-tit">'+J.rot+'</h2>'
+    +'<div class="mc-sub">'+J.sub+' · a organização da semana '+recorteEmpresaHtml()+'</div></div>'
+    +'<div class="mc-ctr"><label class="at-sel"><span>Área</span>'
+      +'<select onchange="window._atArea=this.value;renderProxSemana()">'+optArea+'</select></label>'
+      +'<button class="btn sm" onclick="pxPrint()">Baixar print</button></div></div>'
+    +'<div class="at-semana sw-noprint">'
+      +'<button onclick="window._pxOff=Math.max(1,(window._pxOff||1)-1);renderProxSemana()" '+(J.off<=1?'disabled ':'')+'title="Semana anterior">◀</button>'
+      +'<b>'+J.rot+'</b><span>'+J.sub+'</span>'
+      +'<button onclick="window._pxOff=Math.min(4,(window._pxOff||1)+1);renderProxSemana()" '+(J.off>=4?'disabled ':'')+'title="Semana seguinte">▶</button></div>'
+    +'<div class="at-card px-card">'
+      +etapa(0,'Reuniões marcadas',P.reus.length,nR1+' R1 · '+nR2+' R2',null,listaReu)
+      +etapa(1,'Para boletar',P.aBol.length,naSem(P.aBol).length+' com boleta nesta semana',vB,lista(P.aBol,'Nenhum card em A Boletar.'))
+      +etapa(2,'Topadas',P.top.length,naSem(P.top).length+' com boleta nesta semana',vT,lista(P.top,'Nenhum card em Cliente Topou.'))
+      +etapa(3,'Meta da semana',P.meta?fmtR(P.meta):'—',cob?cob+'% coberta':'',null,metaHtml)
+    +'</div>';
+}
+async function pxPrint(){
+  if(typeof html2canvas==='undefined'){showToast('Recurso de imagem ainda carregando');return}
+  const el=document.getElementById('main-content');
+  const bg=getComputedStyle(document.body).backgroundColor||'#FAF8F6';
+  try{
+    const cv=await html2canvas(el,{scale:2,backgroundColor:bg,useCORS:true,
+      ignoreElements:x=>!!(x.classList&&x.classList.contains('sw-noprint'))});
+    try{
+      const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+      await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+      showToast('Print copiado! Cole com Ctrl+V no WhatsApp',true);
+    }catch(e){
+      const a=document.createElement('a');a.download='semana-que-vem-'+pxJanela().de+'.png';a.href=cv.toDataURL('image/png');a.click();
+      showToast('Print salvo nos seus downloads',true);
+    }
+  }catch(e){showToast('Erro ao gerar a imagem: '+e.message)}
+}
+
 // ══ TAREFAS ══════════════════════════════════════════════════════════════
 // A regra não é "tem TODO?". É se o card tem um próximo passo VÁLIDO PARA A
 // COLUNA ONDE ELE ESTÁ: quem está em reunião precisa de data, e data que
