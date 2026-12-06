@@ -636,8 +636,11 @@ tr.bol td{background:var(--green-bg)}
 .sq-grid.fn-dia1 .sq-dh,.sq-grid.fn-dia1 .sw-dd-ok{grid-column:1/-1}
 @media(max-width:900px){.fn-l{grid-template-columns:90px minmax(0,1fr) 70px minmax(0,1fr);gap:6px}.fn-f b{font-size:16px}.fn-f em{display:none}.fn-c small{display:none}.fn-t{font-size:11px}}
 /* ── A SEMANA QUE VEM ── */
-.px-funil{display:flex;flex-direction:column;align-items:center;gap:4px;padding:22px}
-.px-funil .px-f{height:70px;max-width:760px}
+.px-funil{padding:22px}
+.px-fw{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:760px;margin:0 auto}
+.px-funil .px-f{height:70px}
+.px-filtro{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#fff;background:var(--wine);border-radius:10px;padding:1px 4px 1px 9px;margin-left:4px}
+.px-filtro button{border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:50%;width:16px;height:16px;line-height:14px;cursor:pointer;font-size:12px;padding:0}
 .px-fx{display:flex;flex-direction:column;align-items:center;line-height:1.15;text-align:center}
 .px-fx b{font-size:26px;font-weight:800}
 .px-fx span{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
@@ -3399,7 +3402,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261206-1530';
+const APP_VERSION='20261206-1600';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -6990,7 +6993,8 @@ function pxJanela(){
   const[a,b]=semanaDe(d);
   return{de:a,ate:b,off,per:'semana',rot:off===1?'A semana que vem':'Semana de '+brData(a).slice(0,5),sub:brData(a)+' a '+brData(b)};
 }
-const pxChave=J=>J.de+'|'+(atArea()||'todas')+'|'+(empAtual()||'todas');
+const pxArea=()=>window._pxArea&&AREAS[window._pxArea]?window._pxArea:'';   // área própria da aba: não herda o filtro das outras
+const pxChave=J=>J.de+'|'+(pxArea()||'todas')+'|'+(empAtual()||'todas');
 const pxMetaRow=J=>(METAS_RAW||[]).find(x=>x.area===AREA_PX_META&&String(x.produto||'')===pxChave(J));
 async function pxSalvaMeta(){
   const J=pxJanela(),v=parseMoeda((document.getElementById('px-mv')||{}).value||''),m=pxMetaRow(J);
@@ -7007,7 +7011,8 @@ async function pxSalvaMeta(){
 function pxDados(){
   const J=pxJanela(),hoje=today();
   const base=(OPPS_ALL&&OPPS_ALL.length?OPPS_ALL:OPPS).filter(r=>!arquivada(r));
-  const rows=(atArea()?base.filter(r=>r.area===atArea()):base).filter(r=>!isPerdida(r)&&norm(r.sc||'')!=='nao se aplica');
+  const ak=pxArea();
+  const rows=(ak?base.filter(r=>r.area===ak):base).filter(r=>!isPerdida(r)&&norm(r.sc||'')!=='nao se aplica');
   const val=r=>r.atual||r.pipe||0;
   const reus=rows.filter(r=>{const d=semDiaReu(r);return d&&d>=J.de&&d<=J.ate&&!isBol(r)})
     .sort((a,b)=>semDiaReu(a).localeCompare(semDiaReu(b))||(horaReuniao(a)||'99').localeCompare(horaReuniao(b)||'99'));
@@ -7017,13 +7022,13 @@ function pxDados(){
   const top=rows.filter(r=>etapaFunil(r)==='topou'&&!isABoletar(r)&&!isBol(r)).sort(ordB);
   const soma=l=>l.reduce((s,r)=>s+val(r),0);
   const m=pxMetaRow(J),metaDig=m&&+m.meta_valor>0?+m.meta_valor:0;
-  const metaProp=fnMetaJanela(J).vol||0;
+  const salva=window._atArea;window._atArea=ak;let metaProp=0;try{metaProp=fnMetaJanela(J).vol||0}finally{window._atArea=salva}
   return{J,hoje,reus,aBol,top,soma,val,dataB,meta:metaDig||metaProp,metaDig,metaProp};
 }
 function renderProxSemana(c=document.getElementById('main-content')){
   const P=pxDados(),J=P.J,E=dsEsc;
   const optArea='<option value="">Todas as áreas</option>'
-    +areasVis().map(([k,a])=>'<option value="'+k+'"'+(k===atArea()?' selected':'')+'>'+a.name+'</option>').join('');
+    +areasVis().map(([k,a])=>'<option value="'+k+'"'+(k===pxArea()?' selected':'')+'>'+a.name+'</option>').join('');
   const nR1=P.reus.filter(r=>!semEhR2(r)).length,nR2=P.reus.length-nR1;
   const vB=P.soma(P.aBol),vT=P.soma(P.top),cob=P.meta?Math.round((vB+vT)/P.meta*100):0;
   const naSem=l=>l.filter(r=>P.dataB(r)>=J.de&&P.dataB(r)<=J.ate);
@@ -7061,20 +7066,20 @@ function renderProxSemana(c=document.getElementById('main-content')){
   const COR=['#C9939E','#A9677A','#7A2233','#4E1420'];
   const degrau=(i,rot,n,vol,sub)=>'<div class="px-f" style="width:'+[100,82,64,48][i]+'%">'+trapSvg(COR[i])
     +'<div class="px-fx"><b>'+n+'</b><span>'+rot+(vol!=null?' · '+fmtR(vol):'')+'</span>'+(sub?'<i>'+sub+'</i>':'')+'</div></div>';
-  const funil='<div class="at-card px-funil">'
+  const funil='<div class="at-card px-funil"><div class="px-fw">'
     +degrau(0,'Reuniões marcadas',P.reus.length,null,nR1+' R1 · '+nR2+' R2')
     +degrau(1,'Para boletar',P.aBol.length,vB,naSem(P.aBol).length+' com boleta na semana')
     +degrau(2,'Topadas',P.top.length,vT,naSem(P.top).length+' com boleta na semana')
     +degrau(3,'Meta da semana',P.meta?fmtR(P.meta):'—',null,P.meta?cob+'% coberta':'')
-    +'</div>';
+    +'</div></div>';
   const etapa=(i,rot,n,sub,vol,conteudo)=>'<div class="at-card px-sec">'
     +'<div class="px-sh"><i style="background:'+COR[i]+'"></i><b>'+rot+'</b><strong>'+n+'</strong>'
       +(vol!=null?'<em>'+fmtR(vol)+'</em>':'')+'<span>'+sub+'</span></div>'
     +conteudo+'</div>';  c.innerHTML='<div class="mc-top">'
     +'<div><h2 class="mc-tit">'+J.rot+'</h2>'
-    +'<div class="mc-sub">'+J.sub+' · a organização da semana '+recorteEmpresaHtml()+'</div></div>'
+    +'<div class="mc-sub">'+J.sub+' · a organização da semana '+recorteEmpresaHtml()+(pxArea()?' <span class="px-filtro">só '+(AREAS[pxArea()]||{}).name+' <button class="sw-noprint" onclick="window._pxArea=\'\';renderProxSemana()" title="Ver todas as áreas">×</button></span>':'')+'</div></div>'
     +'<div class="mc-ctr"><label class="at-sel"><span>Área</span>'
-      +'<select onchange="window._atArea=this.value;renderProxSemana()">'+optArea+'</select></label>'
+      +'<select onchange="window._pxArea=this.value;renderProxSemana()">'+optArea+'</select></label>'
       +'<button class="btn sm" onclick="pxPrint()">Baixar print</button></div></div>'
     +'<div class="at-semana sw-noprint">'
       +'<button onclick="window._pxOff=Math.max(1,(window._pxOff||1)-1);renderProxSemana()" '+(J.off<=1?'disabled ':'')+'title="Semana anterior">◀</button>'
