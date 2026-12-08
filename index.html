@@ -3402,7 +3402,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261208-1600';
+const APP_VERSION='20261208-1700';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -13337,6 +13337,7 @@ async function invNovaRodada(){
     const res=await db('POST','metas',nova);
     (METAS_RAW=METAS_RAW||[]).push(Object.assign(nova,(Array.isArray(res)&&res[0])||{id:'tmp'+Date.now()}));
     try{localStorage.removeItem(INV_MARK)}catch(e){}
+    await invMarcasLimpa();
     invLimpaCacheFeitos();try{delete window.__invG}catch(e){window.__invG=null}
     showToast('Nova rodada do Investor a partir de '+hoje.split('-').reverse().join('/'),true);renderInvestor();
   }catch(e){showToast('Não consegui salvar: '+e.message)}
@@ -15537,7 +15538,44 @@ async function invCartSincroniza(forcar){
     }
   }catch(e){console.warn('carteira do banco',e)}
 }
-const invMarcas=()=>invLer(INV_MARK,{});
+// ══ OS TIQUES MORAM NO BANCO ══ (metas area inv_mark, mes MES_COLUNA, produto "conta|produto|valor")
+// Antes ficavam no navegador: quem ticava num computador não via no outro.
+// valor 1 = tique normal · valor > 1 = remarcado (timestamp: gera de novo cliente que já tem card)
+const AREA_INV_MARK='inv_mark';
+const invMarkRows=()=>(METAS_RAW||[]).filter(x=>x.area===AREA_INV_MARK);
+function invMarcas(){
+  const M={};
+  invMarkRows().forEach(x=>{const p=String(x.produto||'').split('|');
+    if(p.length<3)return;const v=+p[2]||1;const ch=p[0]+'|'+p[1];if(!M[ch]||v>M[ch])M[ch]=v});
+  return M;
+}
+// grava (v) ou tira (v vazio) o tique de uma célula — no banco e na memória
+async function invMarcaGrava(ch,v){
+  const velhos=invMarkRows().filter(x=>String(x.produto||'').indexOf(ch+'|')===0);
+  velhos.forEach(a=>{const i=METAS_RAW.indexOf(a);if(i>=0)METAS_RAW.splice(i,1)});
+  let nova=null;
+  if(v){nova={mes:MES_COLUNA,assessor:(USER&&USER.nome)||'',area:AREA_INV_MARK,produto:ch+'|'+v,meta_valor:1};
+    METAS_RAW.push(Object.assign(nova,{id:'tmp'+Date.now()+Math.random()}));}
+  try{
+    for(const a of velhos)if(a.id&&!String(a.id).startsWith('tmp'))await db('DELETE','metas','','id=eq.'+a.id);
+    if(nova){const {id,...corpo}=nova;const res=await db('POST','metas',corpo);
+      if(Array.isArray(res)&&res[0]&&res[0].id)nova.id=res[0].id;}
+  }catch(e){showToast('Não consegui salvar o tique: '+e.message)}
+}
+// apaga todos os tiques (nova rodada / outra planilha)
+async function invMarcasLimpa(){
+  METAS_RAW=(METAS_RAW||[]).filter(x=>x.area!==AREA_INV_MARK);
+  try{await db('DELETE','metas','','area=eq.'+AREA_INV_MARK)}catch(e){showToast('Não consegui limpar os tiques: '+e.message)}
+}
+// tiques que ficaram presos num navegador sobem uma vez
+async function invMarcasMigra(){
+  if(window.__invMkMig)return;window.__invMkMig=1;
+  const local=invLer(INV_MARK,null);if(!local||!Object.keys(local).length)return;
+  const M=invMarcas();let n=0;
+  for(const [ch,v] of Object.entries(local))if(!M[ch]){await invMarcaGrava(ch,v);n++}
+  try{localStorage.removeItem(INV_MARK)}catch(e){}
+  if(n){showToast(n+' tique'+(n>1?'s':'')+' deste navegador subi'+(n>1?'ram':'u')+' para o banco',true);renderInvestor()}
+}
 // ══ O QUE JÁ FOI VARRIDO MORA NO BANCO ══
 // Varrer a carteira de um assessor é trabalho de uma hora. Guardar isso no
 // navegador foi erro meu: some ao trocar de máquina, limpar o histórico ou
@@ -15647,8 +15685,7 @@ function invPendenteMarca(mv,fu){
 }
 function invRemarca(conta,k){
   const M=invMarcas(),ch=invChave(conta,k);
-  if(M[ch]>1)delete M[ch];else M[ch]=Date.now();
-  invGrava(INV_MARK,M);renderInvestor();
+  invMarcaGrava(ch,M[ch]>1?0:Date.now());renderInvestor();
 }
 const invNoFunil=(ix,cliente,area)=>!!ix[norm(cliente||'')+'|'+area];
 
@@ -15714,9 +15751,7 @@ function invUpload(input){
 
 // ── marcar / desmarcar, sem redesenhar a lista inteira ──
 function invToggle(conta,k,el){
-  const M=invMarcas(),ch=invChave(conta,k);
-  if(el.checked)M[ch]=1;else delete M[ch];
-  invGrava(INV_MARK,M);
+  invMarcaGrava(invChave(conta,k),el.checked?1:0);
   invPintaTopo();
 }
 // o cartão inteiro é refeito a cada clique: ele mostra o do assessor, o
@@ -15943,6 +15978,7 @@ function invTrocaCarteira(){
   const c0=invCarteira();
   invGrava(INV_MAN,((c0&&c0.linhas)||[]).filter(l=>l[6]));   // os manuais atravessam a troca
   try{localStorage.removeItem(INV_CART);localStorage.removeItem(INV_MARK)}catch(e){}
+  invMarcasLimpa().then(()=>renderInvestor());
   window._invAss='';renderInvestor();
 }
 function invBuscaDeb(v){window._invBusca=v;clearTimeout(window._invT);
@@ -16292,7 +16328,7 @@ function renderInvestor(c){
     return;
   }
 
-  invMigraLocal();
+  invMigraLocal();invMarcasMigra();
   const M=invMarcas(),ix=invIndiceFunil();
   const porConta={};cart.linhas.forEach(l=>porConta[l[0]]=l);
 
