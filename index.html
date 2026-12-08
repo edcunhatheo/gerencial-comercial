@@ -3402,7 +3402,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261208-0900';
+const APP_VERSION='20261208-1500';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -15783,9 +15783,23 @@ function invNovaOpp(l,P,ds,fu){
     historico:[{campo:'Criação',de:'',para:'Gerada na varredura Investor com '+(l[1]||'o assessor'),
       usuario:USER.nome,data:ds},marcaEmpresa(empParaGravar(),ds)]};
 }
+// trava: "Gerar" e "Fiz o Investor" chamam isto; dois cliques seguidos geravam tudo em dobro
 async function invGerar(nome,fechar){
-  const ass=nome||invAss(),pend=invPendentesDoAss(ass);
-  if(!ass||!pend.length){showToast('Nada marcado para gerar');return}
+  if(window._invGerando){showToast('Já estou gerando — espere terminar');return}
+  window._invGerando=true;
+  try{await invGerar_(nome,fechar)}finally{window._invGerando=false}
+}
+async function invGerar_(nome,fechar){
+  const ass0=nome||invAss();
+  if(ass0)await loadData();               // lista fresca: não gera o que outro clique/aba já gerou
+  const ass=ass0,pend0=invPendentesDoAss(ass);
+  // e nunca o mesmo cliente+área do mesmo assessor que já nasceu hoje pela varredura
+  const hoje=localISO(new Date());
+  const jaHoje=new Set((OPPS_ALL&&OPPS_ALL.length?OPPS_ALL:OPPS).filter(o=>norm(o.fonte||'')==='investor'
+    &&String(o.created_at||'').slice(0,10)===hoje&&invKey(o.assessor||'')===invKey(ass||''))
+    .map(o=>norm(o.cliente||'')+'|'+o.area));
+  const pend=pend0.filter(x=>!jaHoje.has(norm(x.l[3]||'')+'|'+x.P.area));
+  if(!ass||!pend.length){showToast(pend0.length?'Essas já foram geradas hoje':'Nada marcado para gerar');if(ass)renderInvestor();return}
   if(!fechar){
   const porArea={};pend.forEach(x=>porArea[x.P.rot]=(porArea[x.P.rot]||0)+1);
   if(!confirm('Gerar '+pend.length+' oportunidade'+(pend.length>1?'s':'')+' de '+ass+'?\n\n'
