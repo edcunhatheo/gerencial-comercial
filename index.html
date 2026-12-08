@@ -3402,7 +3402,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261208-1500';
+const APP_VERSION='20261208-1600';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -3459,6 +3459,13 @@ function startVersaoCheck(){
 let _hbTimer=null;
 async function pingPresenca(){
   if(!USER||!USER.id)return;
+  // desativado ou removido com a aba aberta: sai na hora (o login só conferia na entrada)
+  try{
+    const r=await fetch(SUPA+'/rest/v1/usuarios?id=eq.'+USER.id+'&select=ativo',{headers:{'apikey':KEY,'Authorization':'Bearer '+KEY}});
+    if(r.ok){const j=await r.json();
+      if(!j.length||j[0].ativo===false){logout();
+        document.getElementById('login-err').textContent='Seu acesso foi desativado. Fale com o diretor.';return;}}
+  }catch(e){/* sem rede: tenta no próximo pulso */}
   try{await db('PATCH','usuarios',{ultimo_acesso:new Date().toISOString()},'id=eq.'+USER.id);}catch(e){/* coluna pode não existir ainda */}
 }
 // ══ REGISTRO DE ACESSOS ══
@@ -3488,6 +3495,7 @@ function startHeartbeat(){
   registraAcesso();
   pingPresenca();
   _hbTimer=setInterval(pingPresenca,60000);
+  if(!window._hbFoco){window._hbFoco=true;window.addEventListener('focus',()=>{if(USER)pingPresenca()})}
 }
 
 function logout(){clearInterval(_hbTimer);USER=null;pin='';updateDots();document.getElementById('login-err').textContent='';document.getElementById('login-screen').style.display='flex';document.getElementById('app').style.display='none';Object.values(charts).forEach(c=>{try{c.destroy()}catch{}});charts={}}
