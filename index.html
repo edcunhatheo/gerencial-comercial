@@ -3402,7 +3402,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261206-1630';
+const APP_VERSION='20261207-1200';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -8353,7 +8353,13 @@ const somaProj=lista=>lista.reduce((s,x)=>s+((x.tipo==='pag'||x.paga)?(x.valor||
 // que já tinha sido boletado antes da daily: o total não batia com a lista.
 const dyProj=d=>somaProj(d.reun.concat(d.pagam));
 const dyProjC=c=>somaProj([].concat(c.reun,c.pagam));
-const somaPago=lista=>lista.reduce((s,x)=>s+(x.pagoVal||0),0);
+// o mesmo cliente pode estar na reunião E no fechamento do dia: conta uma vez só,
+// valendo a linha de fechamento (é ela que tem o valor da boleta). Mesmo cliente =
+// mesmo card OU mesmo nome (o fechamento lançado à mão não tem o id do card)
+const somaPago=lista=>{const m=new Map();
+  lista.forEach(x=>{if(!x||!x.pagoVal)return;const k=norm(x.cliente||'')||x.id||x;const a=m.get(k);
+    if(!a||(a.tipo!=='pag'&&x.tipo==='pag'))m.set(k,x)});
+  let s=0;m.forEach(x=>{s+=x.pagoVal||0});return s};
 
 // ══ O RELATÓRIO ══
 function dyAreasDaEmpresa(){
