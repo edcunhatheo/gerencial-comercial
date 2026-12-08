@@ -3402,7 +3402,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261207-1200';
+const APP_VERSION='20261208-0900';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -14056,6 +14056,9 @@ const CAMPO_ARQ='Arquivamento';
 // não suja o mês corrente e cai direto no Histórico do mês certo.
 function arquivoRetroativo(r,sc,pb,dataBoleta,ds){
   if(!fechadaPor(sc,pb))return null;
+  // "A Boletar" ainda não fechou: a data de boleta passada é só atraso, o card
+  // continua no fluxo (antes ia sozinho para o Histórico ao salvar qualquer coisa)
+  if(norm(pb||'')==='a boletar')return null;
   const d=parseDataBoleta(dataBoleta);
   if(!d)return null;                                  // sem data não dá pra saber a competência
   const comp=d.slice(0,7);
