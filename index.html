@@ -158,6 +158,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .nvg-sec:first-child .nvg-h{margin-top:0;border-top:none;padding-top:4px}
 .sidebar:hover .nvg-h{color:var(--sb-txt)}
 .nvg-sec{border-radius:3px;min-height:4px}
+.acx-grade{border-collapse:collapse;width:100%;font-size:13px}
+.acx-grade th{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:4px 10px;text-align:center}
+.acx-grade td{padding:5px 10px;border-top:1px solid var(--border-l,#eee)}
+.acx-grade td:not(:first-child){text-align:center}
+.acx-grade input{width:15px;height:15px;accent-color:var(--wine);cursor:pointer}
 .sidebar.nvg-arrastando .nvg-sec{outline:1px dashed rgba(255,255,255,.18);outline-offset:-1px;min-height:44px}
 .nvg-sec.nvg-alvo{background:rgba(255,255,255,.1);outline:1px dashed rgba(255,255,255,.6)!important}
 
@@ -2958,6 +2963,7 @@ const CAMPO_EMP='Empresa';
 const PREF_EMP='emp:';
 const PREF_CAL='cal:';   // e-mail da agenda do usuário, guardado junto das áreas
 const PREF_PAPEL='papel:'; // closer, ops ou nenhum — quem entra em que caixinha
+const PREF_COMBO='combo:'; // produto só numa empresa: combo:saude@quark
 const empOk=e=>EMPRESAS[e]?e:EMP_PADRAO;
 const empNome=e=>(EMPRESAS[empOk(e)]||{}).curto||e;
 const empCor=e=>(EMPRESAS[empOk(e)]||{}).cor||'var(--wine)';
@@ -2977,19 +2983,29 @@ function normalizaUsuario(u){
   const todas=Array.isArray(u.areas)?u.areas:(u.areas?[].concat(u.areas):[]);
   const agenda=(todas.find(a=>String(a).startsWith(PREF_CAL))||'').slice(PREF_CAL.length);
   const papel=(todas.find(a=>String(a).startsWith(PREF_PAPEL))||'').slice(PREF_PAPEL.length);
+  // combo:saude@quark = vê esse produto só nessa empresa. Sem combo, vale área × empresa inteiro.
+  const combos=todas.filter(a=>String(a).startsWith(PREF_COMBO)).map(a=>String(a).slice(PREF_COMBO.length));
   const limpa=todas.filter(a=>!String(a).startsWith(PREF_EMP)&&!String(a).startsWith(PREF_CAL)
-    &&!String(a).startsWith(PREF_PAPEL));
+    &&!String(a).startsWith(PREF_PAPEL)&&!String(a).startsWith(PREF_COMBO));
   u=Object.assign({},u,{perfil:perfilOk(u)});
-  if(u.perfil==='diretor')return Object.assign({},u,{areas:limpa,empresas:Object.keys(EMPRESAS),agenda,papel});
+  if(u.perfil==='diretor')return Object.assign({},u,{areas:limpa,empresas:Object.keys(EMPRESAS),agenda,papel,combos:null});
   const emp=todas.filter(a=>String(a).startsWith(PREF_EMP)).map(a=>empOk(String(a).slice(PREF_EMP.length)));
-  return Object.assign({},u,{areas:limpa,empresas:emp.length?[...new Set(emp)]:[EMP_PADRAO],agenda,papel});
+  return Object.assign({},u,{areas:limpa,empresas:emp.length?[...new Set(emp)]:[EMP_PADRAO],agenda,papel,
+    combos:combos.length?combos:null});
 }
 const normalizaUsuarios=l=>(l||[]).map(normalizaUsuario);
 // volta para o formato que o banco guarda
-const areasComEmpresas=(areas,empresas,agenda,papel)=>[...(areas||[]),
+const areasComEmpresas=(areas,empresas,agenda,papel,combos)=>[...(areas||[]),
   ...((empresas&&empresas.length?empresas:[EMP_PADRAO]).map(e=>PREF_EMP+e)),
   ...(agenda?[PREF_CAL+String(agenda).trim()]:[]),
-  ...(papel?[PREF_PAPEL+papel]:[])];
+  ...(papel?[PREF_PAPEL+papel]:[]),
+  ...((combos||[]).map(c=>PREF_COMBO+c))];
+// a pessoa enxerga esse produto nessa empresa?
+function comboPassa(u,area,emp){
+  if(!u||!u.combos||!u.combos.length)return true;
+  if(!AREAS[area])return true;      // o que não é produto (metas internas etc.) não entra no recorte
+  return u.combos.includes(area+'@'+empOk(emp));
+}
 
 function empresasDoUsuario(){
   if(!USER)return [EMP_PADRAO];
@@ -3022,9 +3038,10 @@ function restauraEmp(){
 function aplicaEmpresa(){
   const minhas=empresasDoUsuario(), rec=empAtual();
   const passa=e=>minhas.includes(e)&&(!rec||e===rec);
-  OPPS_ALL=(OPPS_RAW||[]).filter(r=>passa(empresaDe(r))&&!escondidoDoLider(r));
+  const eu=USER&&USER.perfil!=='diretor'?(USUARIOS.find(x=>norm(x.nome)===norm(USER.nome))||USER):null;
+  OPPS_ALL=(OPPS_RAW||[]).filter(r=>passa(empresaDe(r))&&comboPassa(eu,r.area,empresaDe(r))&&!escondidoDoLider(r));
   OPPS=OPPS_ALL.filter(r=>!arquivada(r));
-  METAS=(METAS_RAW||[]).filter(m=>passa(m.empresa||EMP_PADRAO));
+  METAS=(METAS_RAW||[]).filter(m=>passa(m.empresa||EMP_PADRAO)&&comboPassa(eu,m.area,m.empresa||EMP_PADRAO));
 }
 // metas guardam a empresa junto da área: "inv#qrk". Quark fica sem sufixo.
 function normalizaMeta(m){
@@ -3409,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261209-1000';
+const APP_VERSION='20261209-1100';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -3558,7 +3575,7 @@ async function loadData(){
   USUARIOS=normalizaUsuarios(users);
   METAS_RAW=(metas||[]).map(normalizaMeta);
   const eu=USUARIOS.find(x=>norm(x.nome)===norm(USER.nome));
-  if(eu)USER.empresas=eu.empresas;
+  if(eu){USER.empresas=eu.empresas;USER.combos=eu.combos}
   aplicaEmpresa();
   DAILY={};(daily||[]).forEach(d=>{DAILY[d.oportunidade_id]={tipo:d.tipo,acao:d.acao,id:d.id}});
   conferirLeitura();
@@ -17959,6 +17976,7 @@ function renderUsuarios(c=document.getElementById('main-content')){
     <td><span class="badge ${u.perfil==='diretor'?'b-wine':u.perfil==='head'?'b-purple':'b-gray'}" title="${PERFIL_AJUDA[u.perfil]||''}">${PERFIL_ROT(u.perfil)}</span></td>
     <td>${(u.empresas||[EMP_PADRAO]).map(e=>`<span class="emp-chip" style="--ec:${empCor(e)};margin:0 3px 0 0">${empNome(e)}</span>`).join('')}</td>
     <td>${u.perfil==='diretor'?'<span class="badge b-wine">Todas</span>':
+      u.combos?u.combos.map(c=>{const [a,e]=c.split('@');return `<span class="badge b-gray" style="margin-right:3px" title="Só nesta empresa">${AREAS[a]?.name||a} · ${empNome(e)}</span>`}).join(''):
       ((u.areas||[]).map(a=>`<span class="badge b-gray" style="margin-right:3px">${AREAS[a]?.name||a}</span>`).join('')||'—')
       +(()=>{const f=areasForaDoPerfil(u.nome);return f.length
         ?`<span class="badge b-amber" style="margin-right:3px" title="Tem oportunidade nessa área mas ela não está no cadastro — clique em ✎ Áreas para incluir">⚠ ${f.map(k=>AREAS[k]?.name||k).join(' · ')}</span>`:''})()}</td>
@@ -18036,13 +18054,18 @@ async function editAreas(id){
     +PERFIL_ROT(u.perfil)+' já mede como <b>'+(caixaDe(u.nome)==='ops'?'sales ops'
       :caixaDe(u.nome)==='closer'?'closer':'ninguém — head e diretor não entram na atividade')+'</b>. '
     +'Use as outras opções só para abrir exceção.</div>'
-    +'<div style="font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-l);margin:12px 0 2px">Empresas</div>'
-    +Object.entries(EMPRESAS).map(([k,e])=>'<label style="display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer;font-size:13px"><input type="checkbox" id="me-'+k+'" '+((u.empresas||[EMP_PADRAO]).includes(k)?'checked':'')+' style="width:15px;height:15px;accent-color:var(--wine)"> '+e.nome+'</label>').join('')
     +'<div style="font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-l);margin:12px 0 2px">Agenda (e-mail do Google)</div>'
     +'<input id="m-agenda" value="'+String(u.agenda||'').replace(/"/g,'&quot;')+'" placeholder="nome@empresa.com.br" style="width:100%;font-size:13px;padding:6px 8px;border:1px solid var(--border);border-radius:4px">'
     +'<div style="font-size:10px;color:var(--muted-l);margin-top:3px">Usado para mostrar a agenda desta pessoa dentro do sistema</div>'
-    +'<div style="font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-l);margin:12px 0 2px">Áreas</div>'
-    +Object.entries(AREAS).map(([k,a])=>'<label style="display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer;font-size:13px"><input type="checkbox" id="ma-'+k+'" '+(atuais.includes(k)?'checked':'')+' style="width:15px;height:15px;accent-color:var(--wine)"> '+a.name+'</label>').join('')
+    +'<div style="font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-l);margin:12px 0 2px">O que vê: produto × empresa</div>'
+    +'<div style="font-size:10px;color:var(--muted-l);margin-bottom:6px">Marque cada produto só na empresa em que a pessoa trabalha. Ex.: Saúde só na Quark e Consórcio só na QRK.</div>'
+    +'<table class="acx-grade"><tr><th></th>'+Object.values(EMPRESAS).map(e=>'<th>'+e.curto+'</th>').join('')+'</tr>'
+    +Object.entries(AREAS).map(([k,a])=>'<tr><td>'+a.name+'</td>'
+      +Object.keys(EMPRESAS).map(ek=>{
+        const marc=u.combos?u.combos.includes(k+'@'+ek):(atuais.includes(k)&&(u.empresas||[EMP_PADRAO]).includes(ek));
+        return '<td><input type="checkbox" id="mx-'+k+'-'+ek+'" '+(marc?'checked':'')+'></td>';
+      }).join('')+'</tr>').join('')
+    +'</table>'
     +'<div style="display:flex;gap:8px;margin-top:16px;justify-content:flex-end">'
     +'<button class="btn sm" onclick="document.getElementById(\'modal-areas\').remove()">Cancelar</button>'
     +'<button class="btn wine sm" onclick="saveAreas(\''+id+'\')">Salvar</button>'
@@ -18052,9 +18075,13 @@ async function editAreas(id){
 }
 async function saveAreas(id){
   const u=USUARIOS.find(x=>String(x.id)===String(id));if(!u)return;
-  const areas=Object.keys(AREAS).filter(k=>document.getElementById('ma-'+k)?.checked);
-  const emps=Object.keys(EMPRESAS).filter(k=>document.getElementById('me-'+k)?.checked);
-  if(!emps.length){showToast('Escolha pelo menos uma empresa');return}
+  // grade produto × empresa: se marcou tudo de tudo vira o cadastro de sempre, senão guarda as combinações
+  const pares=[];
+  Object.keys(AREAS).forEach(k=>Object.keys(EMPRESAS).forEach(ek=>{if(document.getElementById('mx-'+k+'-'+ek)?.checked)pares.push([k,ek])}));
+  const areas=[...new Set(pares.map(p=>p[0]))];
+  let emps=[...new Set(pares.map(p=>p[1]))];
+  if(!emps.length)emps=(u.empresas&&u.empresas.length)?u.empresas:[EMP_PADRAO];
+  const combos=pares.length&&pares.length<areas.length*emps.length?pares.map(p=>p[0]+'@'+p[1]):null;
   const nomeNovo=String((document.getElementById('m-nome')||{}).value||'').trim();
   if(!nomeNovo){showToast('O nome não pode ficar vazio');return}
   const renomeou=norm(nomeNovo)!==norm(u.nome)||nomeNovo!==u.nome;
@@ -18064,7 +18091,7 @@ async function saveAreas(id){
   try{
     const ag=(document.getElementById('m-agenda')||{}).value||'';
     const pp=(document.getElementById('m-papel')||{}).value||'';
-    await db('PATCH','usuarios',{nome:nomeNovo,areas:areasComEmpresas(areas,emps,ag,pp)},'id=eq.'+id);
+    await db('PATCH','usuarios',{nome:nomeNovo,areas:areasComEmpresas(areas,emps,ag,pp,combos)},'id=eq.'+id);
     let trocadas=0;
     if(renomeou)trocadas=await renomearNasOportunidades(u.nome,nomeNovo);
     document.getElementById('modal-areas')?.remove();
