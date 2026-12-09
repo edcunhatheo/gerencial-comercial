@@ -154,6 +154,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .sidebar:hover .tab-lb{opacity:1}
 .nav-tab .badge{background:#fff;color:var(--wine);border-radius:4px;font-size:10px;padding:1px 6px;font-weight:700;margin-left:auto;margin-right:10px;opacity:0;transition:opacity .15s}
 .sidebar:hover .nav-tab .badge{opacity:1}
+.nvg-h{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sb-txt);opacity:.45;padding:14px 0 6px 11px;margin-top:6px;border-top:1px solid rgba(255,255,255,.1);white-space:nowrap;overflow:hidden;color:transparent;transition:color .15s}
+.nvg-sec:first-child .nvg-h{margin-top:0;border-top:none;padding-top:4px}
+.sidebar:hover .nvg-h{color:var(--sb-txt)}
+.nvg-sec{border-radius:3px;min-height:4px}
+.sidebar.nvg-arrastando .nvg-sec{outline:1px dashed rgba(255,255,255,.18);outline-offset:-1px;min-height:44px}
+.nvg-sec.nvg-alvo{background:rgba(255,255,255,.1);outline:1px dashed rgba(255,255,255,.6)!important}
 
 /* ── CONTENT ── */
 .content{padding:22px 26px;max-width:none;width:100%}
@@ -1951,6 +1957,7 @@ html[data-theme="dark"] .quadro-ass:hover{box-shadow:0 6px 20px rgba(0,0,0,.55)}
   .sb-nav{flex-direction:row;overflow-x:auto;padding:0 10px 10px;gap:6px}
   .nav-tab{width:auto;white-space:nowrap;padding:8px 12px;font-size:12px}
   .tab-lb{opacity:1}
+  .nvg-h{display:none}
   .main{margin-left:0}
 }
 /* ── FOLLOW-UP ── */
@@ -3402,7 +3409,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261208-1700';
+const APP_VERSION='20261209-1000';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -3532,7 +3539,7 @@ async function initAppInterno(){
   if(curView==='d-dash')renderDashboard(c);else renderAssessorOpps(c);
   // Mark active tab
   const firstTab=document.querySelector('.nav-tab');
-  if(firstTab)firstTab.classList.add('active');
+  if(firstTab&&!document.querySelector('.nav-tab.active'))firstTab.classList.add('active');
 }
 
 async function loadData(){
@@ -3555,6 +3562,8 @@ async function loadData(){
   aplicaEmpresa();
   DAILY={};(daily||[]).forEach(d=>{DAILY[d.oportunidade_id]={tipo:d.tipo,acao:d.acao,id:d.id}});
   conferirLeitura();
+  // menu já montado: redesenha, caso o diretor tenha mudado as seções
+  try{if(curView&&document.querySelector('#main-nav .nav-tab'))buildNav()}catch(e){}
   try{religarAgenda()}catch(e){}
   // acabou de ler tudo: alinha a sonda para não recarregar de novo daqui a 15s
   _ultCheia=Date.now();_pend=false;
@@ -4165,12 +4174,58 @@ function buildNav(){
   // líder de corretores parceiros: a aba Investor é o time dele; o diretor vê os três times
   if(ehLiderParceiros()){const i=tabs.findIndex(t=>t[0]==='d-guia'||t[0]==='a-opps');tabs.splice(i+1,0,['d-equipe','Investor','carteira'])}
   else if(isDiretor){const i=tabs.findIndex(t=>t[0]==='d-investor');tabs.splice(i+1,0,['d-equipe','Times parceiros','usuar'])}
-  document.getElementById('main-nav').innerHTML=tabs.map(([v,lb,ic])=>
-    `<button class="nav-tab${v===curView?' active':''}" title="${lb}" onclick="setView('${v}',this)">${svgIco(ic)}<span class="tab-lb">${lb}</span></button>`).join('');
+  // menu em seções, cada uma com o nome em cima
+  const NVG_SECOES=['Gestão e números','Geração de oportunidades','Funil de vendas','Operacional'];
+  const NVG_DE={'d-dash':0,'d-daily':0,'d-ativ':0,'d-metas':0,'a-dash':0,
+    'd-investor':1,'d-equipe':1,
+    'a-opps':2,'d-guia':2,'d-tarefas':2,'d-agenda':2,'d-proxsem':2,
+    'd-historico':3,'d-upload':3,'a-upload':3,'d-usuarios':3};
+  // o que o diretor arrastou para outra seção vale para todo mundo (fica no banco)
+  const mov=nvgLayout();
+  const secaoDe=v=>(mov[v]!=null&&NVG_SECOES[mov[v]])?mov[v]:(NVG_DE[v]??3);
+  const arrasta=nvgPodeArrastar();
+  const btnTab=([v,lb,ic])=>
+    `<button class="nav-tab${v===curView?' active':''}" title="${lb}" onclick="setView('${v}',this)"`
+    +(arrasta?` draggable="true" ondragstart="nvgDragIni(event,'${v}')" ondragend="nvgDragFim()"`:'')
+    +`>${svgIco(ic)}<span class="tab-lb">${lb}</span></button>`;
+  const visiveis=NVG_SECOES.map((nome,i)=>[nome,i,tabs.filter(t=>secaoDe(t[0])===i)]);
+  document.getElementById('main-nav').innerHTML=visiveis.map(([nome,i,doGrupo])=>{
+    if(!doGrupo.length&&!arrasta)return '';
+    const alvo=arrasta?` ondragover="nvgSobre(event,this)" ondragleave="this.classList.remove('nvg-alvo')" ondrop="nvgSolta(event,${i})"`:'';
+    return '<div class="nvg-sec"'+alvo+'><div class="nvg-h">'+nome+'</div>'+doGrupo.map(btnTab).join('')+'</div>';
+  }).join('');
   // Metas e Funis saíram do menu, mas continuam abrindo pelo Dashboard
   window._tabLabels=Object.assign({'d-metas':'Metas do mês','d-macro':'Funis de venda'},Object.fromEntries(tabs.map(([v,lb])=>[v,lb])));
   const tt=document.getElementById('view-title');
   if(tt&&window._tabLabels[curView])tt.textContent=window._tabLabels[curView];
+}
+
+// ── Seções do menu: só o Diretor arrasta uma aba de uma seção para outra ──
+const AREA_NAV_SECAO='nav_secao';
+const nvgPodeArrastar=()=>!!USER&&USER.perfil==='diretor'&&norm(USER.nome||'')==='diretor'&&window.innerWidth>860;
+function nvgLayout(){
+  const r=(METAS_RAW||[]).filter(x=>x.area===AREA_NAV_SECAO).slice(-1)[0];
+  try{return r?JSON.parse(r.produto||'{}')||{}:{}}catch(e){return {}}
+}
+function nvgDragIni(e,v){window._nvgArr=v;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',v)}catch(x){}
+  document.querySelector('.sidebar')?.classList.add('nvg-arrastando')}
+function nvgDragFim(){document.querySelector('.sidebar')?.classList.remove('nvg-arrastando');
+  document.querySelectorAll('.nvg-alvo').forEach(x=>x.classList.remove('nvg-alvo'))}
+function nvgSobre(e,el){if(!window._nvgArr)return;e.preventDefault();el.classList.add('nvg-alvo')}
+async function nvgSolta(e,i){
+  e.preventDefault();const v=window._nvgArr;window._nvgArr=null;nvgDragFim();
+  if(!v||!nvgPodeArrastar())return;
+  const novo=Object.assign({},nvgLayout(),{[v]:i});
+  const velhos=(METAS_RAW||[]).filter(x=>x.area===AREA_NAV_SECAO);
+  METAS_RAW=(METAS_RAW||[]).filter(x=>x.area!==AREA_NAV_SECAO);
+  const nova={mes:MES_COLUNA,assessor:USER.nome,area:AREA_NAV_SECAO,produto:JSON.stringify(novo),meta_valor:1};
+  METAS_RAW.push(Object.assign({},nova,{id:'tmp'+Date.now()}));
+  buildNav();
+  try{
+    for(const a of velhos)if(a.id&&!String(a.id).startsWith('tmp'))await db('DELETE','metas','','id=eq.'+a.id);
+    await db('POST','metas',nova);
+    showToast('Menu salvo: vale para todo mundo');
+  }catch(err){showToast('Não consegui salvar o menu: '+err.message)}
 }
 
 async function setView(v,btn){
