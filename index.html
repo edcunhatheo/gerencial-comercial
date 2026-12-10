@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261210-1400';
+const APP_VERSION='20261210-1500';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -14019,8 +14019,31 @@ async function renderEquipe(c){
       +'<td style="color:var(--muted)">'+dataBR(l.ultimo)+'</td>'
       +'<td style="color:'+(l.painel?'#2E7D4F':'var(--muted-l)')+'">'+(l.painel?'Ativo':'—')+'</td></tr>').join('')
     +'</tbody></table></div>'
+    +eqNomesEnviados(time,mes)
     +'<div style="font-size:11px;color:var(--muted-l);margin-top:8px">The investor e Oportunidades vêm das indicações do Painel de Indicações. '
     +'Painel do corretor = já criou a senha do Painel do Corretor. Aderência você marca aqui. O 1:1 de Seguro de vida e DIT fica no Guia do dia.</div>';
+}
+// Lista dos nomes que o time mandou no mês (pelo líder ou pelo Painel do Corretor),
+// agrupada por corretor. Usa OPPS_RAW para não depender da empresa do topo.
+function eqNomesEnviados(time,mes){
+  const doTime={};time.forEach(n=>{doTime[norm(n)]=n});
+  const cards=(OPPS_RAW||[]).filter(r=>doTime[norm(parceiroDe(r))]&&String(r.created_at||'').slice(0,7)===mes)
+    .sort((a,b)=>doTime[norm(parceiroDe(a))].localeCompare(doTime[norm(parceiroDe(b))],'pt-BR')||String(a.created_at).localeCompare(String(b.created_at)));
+  const tit='<div style="font-weight:800;font-size:15px;margin:18px 0 6px">Nomes enviados em '+eqMesNome(mes)+'</div>';
+  if(!cards.length)return tit+'<div style="font-size:12px;color:var(--muted)">Nenhum nome enviado pelo time neste mês.</div>';
+  const prod=a=>{const P=(INV_PROD||[]).find(p=>p.area===a);return P?P.rot:a};
+  const quem=r=>{const h=(r.historico||[])[0]||{},m=String(h.para||'').match(/lançada pelo líder (.+)$/);
+    return m?'Líder '+m[1]:/hub/i.test(String(h.para||'')+String(h.usuario||''))?'Painel do corretor':'Gerencial'};
+  const quando=r=>new Date(r.created_at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  return tit+'<div style="overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:8px">'
+    +'<table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="text-align:left;color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em">'
+    +'<th style="padding:8px 10px">Corretor</th><th>Cliente</th><th>Produto</th><th>Etapa</th><th>Enviado em</th><th>Lançado por</th></tr></thead><tbody>'
+    +cards.map(r=>'<tr style="border-top:1px solid var(--border-l);cursor:pointer" onclick="openEdit('+eqQ(r.id)+')" title="Abrir o card">'
+      +'<td style="padding:7px 10px;font-weight:600">'+eqEsc(doTime[norm(parceiroDe(r))])+'</td>'
+      +'<td style="font-weight:700">'+eqEsc(r.cliente||'')+'</td><td>'+eqEsc(prod(r.area))+'</td>'
+      +'<td>'+eqEsc(r.sc||'—')+(r.pb?' <span style="font-size:10.5px;color:var(--muted)">· '+eqEsc(r.pb)+'</span>':'')+'</td>'
+      +'<td style="color:var(--muted)">'+quando(r)+'</td><td style="color:var(--muted)">'+eqEsc(quem(r))+'</td></tr>').join('')
+    +'</tbody></table></div><div style="font-size:11px;color:var(--muted-l);margin-top:6px">Clique na linha para abrir o card.</div>';
 }
 // ══ O LÍDER LANÇA OS NOMES PELO CORRETOR ══
 // O corretor passa os nomes para o líder (WhatsApp, ligação) e o líder preenche aqui.
