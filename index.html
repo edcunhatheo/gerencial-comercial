@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261210-1200';
+const APP_VERSION='20261210-1300';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -5091,7 +5091,12 @@ function podeRedesenhar(){
   if(_dragId||window._arrastando)return false;
   if(SELECTED.size)return false;
   const f=document.activeElement;
-  if(f&&/^(INPUT|TEXTAREA)$/.test(f.tagName)&&Date.now()-_ultTecla<20000)return false;
+  if(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)&&Date.now()-_ultTecla<20000)return false;
+  // tem coisa digitada e ainda não salva na tela (formulário pela metade): não redesenha,
+  // senão some o que a pessoa escreveu ao trocar de campo
+  const sujo=[...document.querySelectorAll('#main-content input, #main-content textarea')].some(x=>
+    !/^(checkbox|radio|file|button|submit)$/i.test(x.type||'')&&x.value!==x.defaultValue&&x.offsetParent!==null);
+  if(sujo&&Date.now()-_ultTecla<10*60000)return false;
   return true;
 }
 function pintaSync(){
