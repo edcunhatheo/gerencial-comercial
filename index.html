@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261210-1500';
+const APP_VERSION='20261210-1600';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -4190,7 +4190,7 @@ function buildNav(){
     :[['d-dash','Dashboard','painel'],['a-opps','Guia do dia','guia'],['d-tarefas','Tarefas','tarefas'],['d-ativ','Atividade','ativ'],['d-agenda','Agenda','agenda'],['d-metas','Metas','metas'],['d-historico','Histórico','hist'],['a-upload','Subir planilha','upload'],['a-dash','Meu painel','painel']];
   // líder de corretores parceiros: a aba Investor é o time dele; o diretor vê os três times
   if(ehLiderParceiros()){const i=tabs.findIndex(t=>t[0]==='d-guia'||t[0]==='a-opps');tabs.splice(i+1,0,['d-equipe','Investor','carteira'])}
-  else if(isDiretor){const i=tabs.findIndex(t=>t[0]==='d-investor');tabs.splice(i+1,0,['d-equipe','Times parceiros','usuar'])}
+  else if(isDiretor||ehOps()){let i=tabs.findIndex(t=>t[0]==='d-investor');if(i<0)i=tabs.findIndex(t=>t[0]==='a-opps');tabs.splice(i+1,0,['d-equipe','Times parceiros','usuar'])}
   // menu em seções, cada uma com o nome em cima
   const NVG_SECOES=['Gestão e números','Geração de oportunidades','Funil de vendas','Operacional'];
   const NVG_DE={'d-dash':0,'d-daily':0,'d-ativ':0,'d-metas':0,'a-dash':0,
@@ -13993,7 +13993,7 @@ async function renderEquipe(c){
   const pode=USER.perfil==='diretor'||equipeDoLider(USER.nome)===lider;
   const kpi=(v,l)=>'<div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 16px;min-width:140px">'
     +'<div style="font-size:22px;font-weight:800">'+v+'</div><div style="font-size:11px;color:var(--muted)">'+l+'</div></div>';
-  const escolhe=USER.perfil==='diretor'
+  const escolhe=USER.perfil==='diretor'||ehOps()
     ?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">'+Object.keys(EQUIPES_PARCEIROS).map(k=>
       '<button class="btn sm'+(k===lider?' wine':'')+'" onclick="window._eqLider='+eqQ(k)+';renderEquipe()">'+eqEsc(k)+'</button>').join('')+'</div>':'';
   const dataBR=d=>d?d.split('-').reverse().join('/'):'—';
