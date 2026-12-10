@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261210-1600';
+const APP_VERSION='20261210-1700';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -12437,6 +12437,12 @@ const KB_FILTROS=['_kbArea','_kbAss','_kbProd','_kbSC','_kbPB','_kbPer','_kbAg',
 function kbTemFiltro(){return KB_FILTROS.some(k=>!!(window[k]||''))}
 function kbLimpaFiltros(){KB_FILTROS.forEach(k=>{window[k]=''});renderAssessorOpps()}
 function kbPeriodoData(v){window._kbPer=v?('data:'+v):'';renderAssessorOpps()}
+// card que veio do THE INVESTOR: Esteira, Painel do Corretor ou lançado pelo líder
+function ehDoInvestor(r){
+  if(/the investor/i.test(r.fonte||''))return 1;
+  const h0=(r.historico||[]).find(h=>h&&h.campo==='Criação');
+  return h0&&/Esteira de Indica|hub THE INVESTOR|lançada pelo líder/i.test(String(h0.para||''))?1:0;
+}
 function renderAssessorOpps(c=document.getElementById('main-content')){
   const isDir=mandaNaArea();
   const myOpps=oppsDoUsuario();
@@ -12593,6 +12599,9 @@ function renderAssessorOpps(c=document.getElementById('main-content')){
       else if(key==='__PERD__')rows=opps.filter(r=>!isBol(r)&&isPerdida(r));
       else if(key==='__NSA__')rows=opps.filter(r=>!isBol(r)&&!isPerdida(r)&&norm(r.sc||'')==='nao se aplica');
       else rows=opps.filter(r=>!isBol(r)&&!isPerdida(r)&&norm(r.sc||'')!=='nao se aplica'&&naColuna(r,key));
+      // indicações do THE INVESTOR vêm primeiro em cada coluna (pedido do diretor, 10/12/26);
+      // o sort é estável, então dentro de cada grupo a ordem de antes continua
+      rows=rows.map((r,i)=>[r,i]).sort((a,b)=>(ehDoInvestor(b[0])-ehDoInvestor(a[0]))||(a[1]-b[1])).map(x=>x[0]);
       const vol=rows.reduce((s,r)=>s+(key==='__BOL__'?(r.atual||0):(r.atual||r.pipe||0)),0);
       window._kbColIds[mk]=rows.map(r=>r.id);
       const colSel=rows.length>0&&rows.every(r=>SELECTED.has(r.id));
