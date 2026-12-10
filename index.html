@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261210-1100';
+const APP_VERSION='20261210-1200';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -13973,7 +13973,16 @@ async function renderEquipe(c){
   const porNome={};((resumo&&resumo.corretores)||[]).forEach(x=>{porNome[norm(x.nome)]=x});
   const aderiu=n=>ader.some(m=>norm(m.assessor)===norm(n)&&Number(m.meta_valor)>0);
   const mes=eqMes();
-  const linhas=time.map(n=>{const x=porNome[norm(n)]||{};return {nome:n,nomes:(x.meses&&x.meses[mes])||0,ultimo:(x.ultimos&&x.ultimos[mes])||'',painel:!!x.painel,ader:aderiu(n)}});
+  // nomes que o líder lançou aqui pelo corretor também contam para ele
+  const doLider={},ultLider={};
+  (OPPS_ALL||OPPS||[]).forEach(r=>{const h=(r.historico||[])[0];
+    if(!h||h.campo!=='Criação'||!/^Indicação do corretor .+ lançada pelo líder/.test(String(h.para||'')))return;
+    if(String(r.created_at||'').slice(0,7)!==mes)return;
+    const k=norm(parceiroDe(r));doLider[k]=(doLider[k]||0)+1;
+    const d=String(r.created_at).slice(0,10);if(d>(ultLider[k]||''))ultLider[k]=d;});
+  const linhas=time.map(n=>{const x=porNome[norm(n)]||{},k=norm(n);
+    const ul=(x.ultimos&&x.ultimos[mes])||'';
+    return {nome:n,nomes:((x.meses&&x.meses[mes])||0)+(doLider[k]||0),ultimo:(ultLider[k]||'')>ul?ultLider[k]:ul,painel:!!x.painel,ader:aderiu(n)}});
   const enviaram=linhas.filter(l=>l.nomes>0).length,total=linhas.reduce((s,l)=>s+l.nomes,0),ad=linhas.filter(l=>l.ader).length;
   const pode=USER.perfil==='diretor'||equipeDoLider(USER.nome)===lider;
   const kpi=(v,l)=>'<div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 16px;min-width:140px">'
@@ -13986,6 +13995,7 @@ async function renderEquipe(c){
     +'<div class="mc-sub">Corretores parceiros do time: quem já mandou nomes pelo THE INVESTOR e quantos. '
     +(resumo&&resumo.em?'Atualizado em '+new Date(resumo.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'.':'Ainda sem resumo do Painel de Indicações.')+'</div></div>'
     +escolhe
+    +(pode?blocoLiderIndica(lider,time):'')
     +'<div style="display:flex;gap:6px;align-items:center;margin:8px 0"><button class="btn sm" onclick="eqMudaMes(-1)" aria-label="Mês anterior">‹</button><b style="min-width:150px;text-align:center;text-transform:capitalize">'+eqMesNome(mes)+'</b><button class="btn sm" onclick="eqMudaMes(1)" aria-label="Próximo mês"'+(mes>=eqMesHoje()?' disabled':'')+'>›</button>'+(mes!==eqMesHoje()?'<button class="btn sm" onclick="window._eqMes=null;renderEquipe()">Mês atual</button>':'')+'<span style="font-size:11px;color:var(--muted)">Cada mês começa zerado: The investor, Oportunidades, Último envio e Aderência são só do mês.</span></div>'
     +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">'
       +kpi(time.length,'corretores no time')+kpi(enviaram+' <span style="font-size:13px;color:var(--muted)">('+Math.round(enviaram/Math.max(1,time.length)*100)+'%)</span>','mandaram nomes')
@@ -14005,6 +14015,76 @@ async function renderEquipe(c){
     +'</tbody></table></div>'
     +'<div style="font-size:11px;color:var(--muted-l);margin-top:8px">The investor e Oportunidades vêm das indicações do Painel de Indicações. '
     +'Painel do corretor = já criou a senha do Painel do Corretor. Aderência você marca aqui. O 1:1 de Seguro de vida e DIT fica no Guia do dia.</div>';
+}
+// ══ O LÍDER LANÇA OS NOMES PELO CORRETOR ══
+// O corretor passa os nomes para o líder (WhatsApp, ligação) e o líder preenche aqui.
+// Cada nome vira card na QRK, em Agendar Reunião, com o carimbo do corretor — igual
+// à indicação que o corretor manda pelo THE INVESTOR — e conta na tabela do time.
+const LI_LINHAS=5;
+function blocoLiderIndica(lider,time){
+  const lista=time.slice().sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const cor=lista.includes(window._liCor)?window._liCor:'';
+  const n=Math.max(LI_LINHAS,window._liN||0);
+  const inp='style="padding:7px 9px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text);font-size:12.5px;min-width:0;width:100%"';
+  const prods=INV_PROD.map(P=>'<option value="'+P.area+'">'+P.rot+'</option>').join('');
+  let rows='';
+  for(let i=0;i<n;i++)rows+='<div class="li-row" style="display:grid;grid-template-columns:2fr 1.3fr 1.3fr 2fr;gap:6px;margin-top:6px">'
+    +'<input class="li-nome" placeholder="Nome do cliente" '+inp+'>'
+    +'<input class="li-fone" placeholder="Telefone com DDD" '+inp+'>'
+    +'<select class="li-prod" '+inp+'>'+prods+'</select>'
+    +'<input class="li-obs" placeholder="Observação (opcional)" '+inp+'></div>';
+  return '<div style="background:var(--card);border:1px solid var(--border);border-left:4px solid var(--wine);border-radius:8px;padding:14px 16px;margin:12px 0">'
+    +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">'
+    +'<div><div style="font-weight:800;font-size:15px">Lançar nomes pelo corretor</div>'
+    +'<div style="font-size:11.5px;color:var(--muted)">O corretor te passou os nomes? Preencha aqui por ele — cada nome vira card na QRK com o nome do corretor e conta para ele na tabela.</div></div>'
+    +'<select id="li-cor" onchange="window._liCor=this.value" style="min-width:260px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text)">'
+    +'<option value="">Escolha o corretor…</option>'+lista.map(x=>'<option'+(x===cor?' selected':'')+' value="'+eqEsc(x)+'">'+eqEsc(x)+'</option>').join('')+'</select></div>'
+    +'<div id="li-rows">'+rows+'</div>'
+    +'<div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap">'
+    +'<button class="btn wine sm" id="li-go" onclick="liEnviar()">Enviar para o Kanban</button>'
+    +'<button class="btn sm" onclick="liMaisLinhas()">+ 5 linhas</button>'
+    +'<span style="font-size:11px;color:var(--muted)">Linhas vazias são ignoradas. Telefone que já está num card não cria outro.</span></div></div>';
+}
+function liMaisLinhas(){
+  const box=document.getElementById('li-rows');if(!box)return;
+  const modelo=box.querySelector('.li-row');if(!modelo)return;
+  for(let i=0;i<5;i++){const c=modelo.cloneNode(true);c.querySelectorAll('input').forEach(x=>x.value='');box.appendChild(c)}
+}
+async function liEnviar(){
+  const cor=(document.getElementById('li-cor')||{}).value||'';
+  if(!cor){showToast('Escolha o corretor primeiro');return}
+  const dig=s=>String(s||'').replace(/\D/g,'');
+  const itens=[...document.querySelectorAll('#li-rows .li-row')].map(r=>({
+    nome:r.querySelector('.li-nome').value.trim(),fone:r.querySelector('.li-fone').value.trim(),
+    area:r.querySelector('.li-prod').value,obs:r.querySelector('.li-obs').value.trim()})).filter(x=>x.nome||x.fone);
+  if(!itens.length){showToast('Preencha pelo menos um nome');return}
+  const semNome=itens.filter(x=>!x.nome);
+  if(semNome.length){showToast('Tem linha com telefone e sem nome — complete ou apague');return}
+  // telefone que já está em algum card: não duplica
+  const fonesExistentes=new Set();
+  (OPPS_RAW||[]).forEach(r=>{for(const m of String(r.obs||'').matchAll(/\d[\d\s().-]{8,}\d/g)){const t=dig(m[0]);if(t.length>=10)fonesExistentes.add(t.slice(-8))}});
+  const vistos=new Set(),novos=[],repetidos=[];
+  itens.forEach(x=>{const t=dig(x.fone).slice(-8);
+    if(t&&t.length===8&&(fonesExistentes.has(t)||vistos.has(t))){repetidos.push(x.nome);return}
+    if(t)vistos.add(t);novos.push(x)});
+  if(!novos.length){alert('Nada novo para lançar — esses telefones já estão em cards:\n'+repetidos.join('\n'));return}
+  const ds=eqAgora();
+  const opps=novos.map(x=>({area:x.area,assessor:norm(cor).toUpperCase().slice(0,80),cliente:x.nome,
+    sc:'Agendar Reunião',pb:'',pipe:0,atual:0,responsavel:'',fonte:'THE INVESTOR',reuniao_data:null,
+    obs:'Indicação do corretor '+cor+' (Corretor), lançada pelo líder '+USER.nome+'.'
+      +(x.fone?' Telefone: '+x.fone+'.':'')+(x.obs?' '+x.obs:''),
+    historico:[{campo:'Criação',de:'',para:'Indicação do corretor '+cor+' lançada pelo líder '+USER.nome,usuario:USER.nome,data:ds},
+      marcaEmpresa('qrk',ds),
+      {campo:CAMPO_PARCEIRO,de:'',para:cor,usuario:USER.nome,data:ds}]}));
+  const b=document.getElementById('li-go');if(b)b.disabled=true;
+  try{
+    await db('POST','oportunidades',opps);
+    await loadData();
+    window._liCor=cor;
+    renderEquipe();
+    alert(novos.length+' nome'+(novos.length===1?'':'s')+' de '+cor+' lançado'+(novos.length===1?'':'s')+' no Kanban (QRK, Agendar Reunião).'
+      +(repetidos.length?'\n\nNão lancei porque o telefone já está num card:\n'+repetidos.join('\n'):''));
+  }catch(e){showToast('Não consegui lançar: '+e.message);if(b)b.disabled=false}
 }
 // mês da tabela do time (AAAA-MM); o padrão é o mês atual
 const eqMesHoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
