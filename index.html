@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261209-2300';
+const APP_VERSION='20261210-1000';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -16367,6 +16367,40 @@ async function invAssPrint(nome){
   a.href=c.toDataURL('image/png');a.click();
   showToast('Print de '+nome+' salvo nos seus downloads',true);
 }
+// ── Excel da carteira do assessor, para ele preencher o que quer oferecer ──
+function invAssExcel(nome){
+  nome=nome||invAss();if(!nome)return;
+  const cart=invCarteira();if(!cart){showToast('Suba a carteira primeiro');return}
+  const linhas=cart.linhas.filter(l=>!invAncora(l)&&norm(l[1])===norm(nome));
+  if(!linhas.length){showToast('Nenhum cliente na carteira de '+nome);return}
+  const ix=invIndiceFunil(),M=invMarcas();
+  const brl=v=>'R$ '+Math.round(v).toLocaleString('pt-BR');
+  const dados=[
+    ['Carteira de '+nome+' — escreva OFERECER na coluna do produto que quer oferecer para o cliente'],
+    ['As células já preenchidas mostram o que o cliente já tem ou o que já está em andamento.'],
+    [],
+    ['Cliente','Conta','Telefone',...INV_PROD.map(P=>P.rot),'Observação']
+  ];
+  linhas.forEach(l=>{
+    const conta=(String(l[0]).startsWith('m1')||String(l[0]).startsWith('__'))?'':l[0];
+    dados.push([l[3]||'',conta,l[4]||'',...INV_PROD.map(P=>{
+      const tem=l[8]&&l[8][P.k];
+      if(tem)return 'JÁ TEM '+brl(tem)+(P.k==='cons'?'/mês':'/ano');
+      const fu=invStatus(ix,l[3],P.area);
+      if(fu)return 'EM ANDAMENTO ('+fu.st+')';
+      return M[invChave(l[0],P.k)]?'OFERECER':'';
+    }),'']);
+  });
+  const ws=XLSX.utils.aoa_to_sheet(dados);
+  ws['!cols']=[{wch:34},{wch:10},{wch:16},...INV_PROD.map(()=>({wch:24})),{wch:40}];
+  ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:INV_PROD.length+3}},{s:{r:1,c:0},e:{r:1,c:INV_PROD.length+3}}];
+  ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:3,c:0},e:{r:dados.length-1,c:INV_PROD.length+3}})};
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Carteira');
+  const arq='investor-'+String(nome).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  XLSX.writeFile(wb,arq+'-'+new Date().toLocaleDateString('pt-BR').replace(/\//g,'-')+'.xlsx');
+  showToast('Excel de '+nome+' baixado — '+linhas.length+' clientes',true);
+}
 async function invAssCopiar(nome){
   nome=nome||invAss();if(!nome)return;
   const c=await invAssCanvas(nome);if(!c)return;
@@ -16552,7 +16586,8 @@ function renderInvestor(c){
         return '<span style="display:flex;gap:6px;margin-left:auto;align-items:center">'
           +'<span class="inv-mut" style="font-size:11px">'+n+' gerada'+(n===1?'':'s')+'</span>'
           +'<button class="btn sm wine" onclick="invAssPrint(\''+q+'\')" title="Baixar a imagem com as oportunidades geradas com '+eqEsc(a)+'">Print das geradas</button>'
-          +'<button class="btn sm" onclick="invAssCopiar(\''+q+'\')" title="Copiar a imagem para colar no WhatsApp">Copiar</button></span>'})()
+          +'<button class="btn sm" onclick="invAssCopiar(\''+q+'\')" title="Copiar a imagem para colar no WhatsApp">Copiar</button>'
+          +'<button class="btn sm" onclick="invAssExcel(\''+q+'\')" title="Baixar a carteira de '+eqEsc(a)+' em Excel para ele marcar o que quer oferecer">Baixar Excel</button></span>'})()
       +'</div>'
       +'<div class="inv-busca"><input class="filter-inp" type="text" placeholder="Procurar cliente ou conta…" '
       +'value="'+String(window._invBusca||'').replace(/"/g,'&quot;')+'" oninput="invBuscaDeb(this.value)" style="flex:1">'
