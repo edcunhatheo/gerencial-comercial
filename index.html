@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261209-1100';
+const APP_VERSION='20261209-2300';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -8075,12 +8075,24 @@ async function dymSet(d,e,a,f,valor,texto){
   const produto=dymK(d,e,a,f)+'|'+String(texto==null?'':texto);
   const dados={produto,meta_valor:+valor||0};
   const m=dymRow(d,e,a,f);
+  // A linha entra na memória ANTES de ir ao banco. Escrever o texto e clicar em
+  // "Rolou" logo em seguida dispara duas gravações quase juntas: se a segunda não
+  // enxergasse a primeira, criava outra linha e uma das duas informações sumia.
   try{
-    if(m){Object.assign(m,dados);await db('PATCH','metas',dados,'id=eq.'+m.id)}
+    if(m){Object.assign(m,dados);
+      if(m._pend)await m._pend;
+      await db('PATCH','metas',{produto:m.produto,meta_valor:m.meta_valor},'id=eq.'+m.id)}
     else{
-      const nova=Object.assign({mes:MES_COLUNA,assessor:USER.nome,area:AREA_DYM},dados);
-      const res=await db('POST','metas',nova);
-      (METAS_RAW=METAS_RAW||[]).push(Object.assign(nova,(Array.isArray(res)&&res[0])||{id:'tmp'+Date.now()}));
+      const corpo=Object.assign({mes:MES_COLUNA,assessor:USER.nome,area:AREA_DYM},dados);
+      const nova=Object.assign({},corpo,{id:'tmp'+Date.now()+Math.random()});
+      (METAS_RAW=METAS_RAW||[]).push(nova);
+      Object.defineProperty(nova,'_pend',{value:db('POST','metas',corpo).then(res=>{
+        if(Array.isArray(res)&&res[0]&&res[0].id)nova.id=res[0].id}),enumerable:false,configurable:true,writable:true});
+      await nova._pend;
+      nova._pend=null;
+      // se mudou enquanto o POST ia, grava o estado final
+      if(nova.produto!==corpo.produto&&!String(nova.id).startsWith('tmp'))
+        await db('PATCH','metas',{produto:nova.produto,meta_valor:nova.meta_valor},'id=eq.'+nova.id);
     }
   }catch(err){showToast('Não consegui salvar: '+err.message)}
 }
@@ -8233,9 +8245,14 @@ function closerDaLinha(r,ak,emp){
 // válida só para aquele dia e aquela empresa. A oportunidade não é tocada.
 const dyOvKey=id=>'ln:'+id;
 function dyOv(ak,id){
-  const t=dymT(dyData(),dyEmp(),ak,dyOvKey(id));
-  if(!t)return null;
-  try{return JSON.parse(t)||null}catch(e){return null}
+  // pode haver mais de uma linha para o mesmo item (versões antigas gravavam em dobro):
+  // junta todas, a mais nova por cima
+  const k=dymK(dyData(),dyEmp(),ak,dyOvKey(id))+'|';
+  const rows=(METAS_RAW||[]).filter(x=>x.area===AREA_DYM&&String(x.produto||'').indexOf(k)===0);
+  if(!rows.length)return null;
+  let o=null;
+  rows.forEach(r=>{try{const j=JSON.parse(String(r.produto).slice(k.length));if(j)o=Object.assign(o||{},j)}catch(e){}});
+  return o;
 }
 function dyOvTodos(ak){
   const pre=[dyData(),dyEmp(),ak,'ln:'].join('|');
@@ -8249,7 +8266,12 @@ function dyOvTodos(ak){
 }
 async function dyOvSet(ak,id,dados,repinta){
   const at=Object.assign({},dyOv(ak,id)||{},dados);
+  // linhas em dobro (de versões antigas): a primeira fica com tudo, as outras saem
+  const k=dymK(dyData(),dyEmp(),ak,dyOvKey(id))+'|';
+  const dup=(METAS_RAW||[]).filter(x=>x.area===AREA_DYM&&String(x.produto||'').indexOf(k)===0).slice(1);
+  dup.forEach(x=>{const i=METAS_RAW.indexOf(x);if(i>=0)METAS_RAW.splice(i,1)});
   await dymSet(dyData(),dyEmp(),ak,dyOvKey(id),1,JSON.stringify(at));
+  for(const x of dup)if(x.id&&!String(x.id).startsWith('tmp'))try{await db('DELETE','metas','','id=eq.'+x.id)}catch(e){}
   await dyFotoDaTela(ak);
   if(repinta!==false){dyPintaForms();dyPintaPrev()}
 }
@@ -8263,11 +8285,14 @@ async function dyFotoDaTela(ak){
   }
 }
 async function dyOvApaga(ak,id){
-  const m=dymRow(dyData(),dyEmp(),ak,dyOvKey(id));
-  if(!m)return;
-  try{await db('DELETE','metas','','id=eq.'+m.id)}
-  catch(e){showToast('Não consegui desfazer: '+e.message);return}
-  const i=(METAS_RAW||[]).indexOf(m);if(i>=0)METAS_RAW.splice(i,1);
+  const k=dymK(dyData(),dyEmp(),ak,dyOvKey(id))+'|';
+  const ms=(METAS_RAW||[]).filter(x=>x.area===AREA_DYM&&String(x.produto||'').indexOf(k)===0);
+  for(const m of ms){
+    if(m._pend)await m._pend;
+    try{if(!String(m.id).startsWith('tmp'))await db('DELETE','metas','','id=eq.'+m.id)}
+    catch(e){showToast('Não consegui desfazer: '+e.message);return}
+    const i=(METAS_RAW||[]).indexOf(m);if(i>=0)METAS_RAW.splice(i,1);
+  }
 }
 // tirar da daily: a de fora some de vez, a do sistema fica escondida com um "off"
 async function dyTira(ak,id,sist){
@@ -8287,9 +8312,17 @@ async function dyNovaLinha(ak,tipo){
 async function dyRes(ak,id,v){await dyOvSet(ak,id,{res:v})}
 async function dyPg(ak,id,on){await dyOvSet(ak,id,{pg:on?1:0,np:0})}
 async function dyNp(ak,id,on){await dyOvSet(ak,id,{np:on?1:0,pg:0})}
-async function dyEdita(ak,id,campo,el){
+async function dyEdita(ak,id,campo,el,repinta){
+  clearTimeout(el._dyT);
   const v=(campo==='v')?(parseMoeda(el.value)||0):el.value;
-  await dyOvSet(ak,id,{[campo]:v});
+  const at=dyOv(ak,id)||{};
+  if(repinta===false&&String(at[campo]??'')===String(v))return;
+  await dyOvSet(ak,id,{[campo]:v},repinta);
+}
+// grava o texto enquanto a pessoa digita (sem redesenhar), para não depender de sair do campo
+function dyDigita(ak,id,campo,el){
+  clearTimeout(el._dyT);
+  el._dyT=setTimeout(()=>dyEdita(ak,id,campo,el,false),1200);
 }
 async function dyAlterna(ak,id,campo,valAtual){
   await dyOvSet(ak,id,{[campo]:valAtual?0:1});
@@ -8350,7 +8383,7 @@ function dyArea(ak,dia,modo,cru){
     const idsP=new Set(pagam.map(r=>r.id));
     extras=base.filter(r=>!ids.has(r.id)&&!idsP.has(r.id)&&dyBoletou(r,dia));
   }
-  const ovs={};dyOvTodos(ak).forEach(o=>{ovs[o.id]=o});
+  const ovs={};dyOvTodos(ak).forEach(o=>{ovs[o.id]=Object.assign(ovs[o.id]||{},o)});
   // f = a linha como foi fotografada de manhã. Quando ela existe, manda ela:
   // o card é consultado só para abrir e para o próximo passo. É isso que faz
   // o fechamento ser INDEPENDENTE — nada do que acontece depois tira ou muda
@@ -8965,7 +8998,7 @@ function dzArea(ak,A,d,modo){
           +bt('✕ Não rolou',x.resultado==='nao','no','dyRes('+q(ak)+','+q(x.id)+',\''+(x.resultado==='nao'?'':'nao')+'\')')
         :bt('✓ Pagou',x.pago,'ok','dyPg('+q(ak)+','+q(x.id)+','+(x.pago?0:1)+')')
           +bt('✕ Não pagou',x.naoPagou&&!x.pago,'no','dyNp('+q(ak)+','+q(x.id)+','+(x.naoPagou?0:1)+')'))
-      +'</div><input class="dz-ob" placeholder="o que rolou (vai na foto)" value="'+dyEsc(x.motivo)+'" onblur="dyEdita('+q(ak)+','+q(x.id)+',\'mt\',this)" onkeydown="if(event.key===\'Enter\')this.blur()">';
+      +'</div><input class="dz-ob" placeholder="o que rolou (vai na foto)" value="'+dyEsc(x.motivo)+'" oninput="dyDigita('+q(ak)+','+q(x.id)+',\'mt\',this)" onblur="dyEdita('+q(ak)+','+q(x.id)+',\'mt\',this)" onkeydown="if(event.key===\'Enter\')this.blur()">';
     return '<div class="dz-it '+cls+'" data-ln="'+x.id+'"><div class="dz-it-l"><div class="nm">'+nome
       +'<small>'+clSel+dyEsc(sub)+(x.pipe?' · do pipeline':'')+(x.manual?' · fora do sistema':'')+'</small>'+extra+'</div>'
       +(reu&&x.paga&&x.valor?'<span class="vl">'+dyK(x.valor)+'</span>':'')
