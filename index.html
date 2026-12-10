@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261210-1300';
+const APP_VERSION='20261210-1400';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -13980,7 +13980,8 @@ async function renderEquipe(c){
   const mes=eqMes();
   // nomes que o líder lançou aqui pelo corretor também contam para ele
   const doLider={},ultLider={};
-  (OPPS_ALL||OPPS||[]).forEach(r=>{const h=(r.historico||[])[0];
+  // usa OPPS_RAW: esses cards são da QRK e não podem sumir quando o seletor do topo está em Quark
+  (OPPS_RAW||OPPS_ALL||[]).forEach(r=>{const h=(r.historico||[])[0];
     if(!h||h.campo!=='Criação'||!/^Indicação do corretor .+ lançada pelo líder/.test(String(h.para||'')))return;
     if(String(r.created_at||'').slice(0,7)!==mes)return;
     const k=norm(parceiroDe(r));doLider[k]=(doLider[k]||0)+1;
