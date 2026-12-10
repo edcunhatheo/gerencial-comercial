@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261210-1000';
+const APP_VERSION='20261210-1100';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -16401,6 +16401,60 @@ function invAssExcel(nome){
   XLSX.writeFile(wb,arq+'-'+new Date().toLocaleDateString('pt-BR').replace(/\//g,'-')+'.xlsx');
   showToast('Excel de '+nome+' baixado — '+linhas.length+' clientes',true);
 }
+// ── a volta: o Excel preenchido pelo assessor vira tique ──
+// Toda célula de produto com "oferecer" marca o cliente naquele produto.
+// O cliente é achado pela conta; sem conta, pelo nome dentro da carteira do assessor.
+function invAssExcelSobe(nome){
+  nome=nome||invAss();if(!nome)return;
+  const inp=document.createElement('input');inp.type='file';inp.accept='.xlsx,.xls,.csv';
+  inp.onchange=()=>{const f=inp.files&&inp.files[0];if(f)invAssExcelLe(nome,f)};
+  inp.click();
+}
+function invAssExcelLe(nome,file){
+  const cart=invCarteira();if(!cart){showToast('Suba a carteira primeiro');return}
+  const reader=new FileReader();
+  reader.onload=async e=>{
+    let raw;
+    try{const wb=XLSX.read(e.target.result,{type:'binary'});
+      raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''})}
+    catch(err){showToast('Não consegui ler a planilha: '+err.message);return}
+    // o assessor da planilha (linha "Carteira de FULANO — ...") manda; senão, o da tela
+    const tit=String((raw[0]||[])[0]||'');
+    const mt=tit.match(/^Carteira de (.+?)\s+—/);
+    const doArq=mt?mt[1].trim():'';
+    const ass=doArq&&cart.linhas.some(l=>norm(l[1])===norm(doArq))?doArq:nome;
+    const iCab=raw.findIndex(r=>r.some(c=>norm(String(c))==='cliente'));
+    if(iCab<0){showToast('Não achei a linha com o título "Cliente" — use o Excel baixado aqui');return}
+    const cab=raw[iCab].map(c=>norm(String(c||'')));
+    const iCli=cab.indexOf('cliente'),iConta=cab.findIndex(c=>/^conta/.test(c));
+    const cols=INV_PROD.map(P=>({P,i:cab.findIndex(c=>c===norm(P.rot)||P.re.test(c))})).filter(x=>x.i>=0);
+    if(!cols.length){showToast('Não achei as colunas dos produtos na planilha');return}
+    const doAss=cart.linhas.filter(l=>!invAncora(l)&&norm(l[1])===norm(ass));
+    const porConta={},porNome={};
+    cart.linhas.forEach(l=>{if(l[0])porConta[String(l[0]).trim().toLowerCase()]=l});
+    doAss.forEach(l=>{const k=norm(l[3]||'');if(k&&!porNome[k])porNome[k]=l});
+    const M=invMarcas();
+    const marcar=[],naoAchei=[];let jaTinha=0;
+    raw.slice(iCab+1).forEach(r=>{
+      const ofer=cols.filter(x=>/oferecer/.test(norm(String(r[x.i]||''))));
+      if(!ofer.length)return;
+      const conta=iConta>=0?String(r[iConta]||'').trim().toLowerCase():'';
+      const l=(conta&&porConta[conta])||porNome[norm(String(r[iCli]||''))];
+      if(!l){naoAchei.push(String(r[iCli]||'(sem nome)'));return}
+      ofer.forEach(x=>{const ch=invChave(l[0],x.P.k);if(M[ch])jaTinha++;else marcar.push(ch)});
+    });
+    if(!marcar.length&&!naoAchei.length){
+      showToast(jaTinha?'Tudo que está como OFERECER já estava ticado':'Nenhuma célula com OFERECER na planilha');return}
+    showToast('Marcando '+marcar.length+' tique'+(marcar.length===1?'':'s')+'…',true);
+    for(const ch of [...new Set(marcar)])await invMarcaGrava(ch,1);
+    renderInvestor();
+    alert(ass+'\n\n'+marcar.length+' tique'+(marcar.length===1?'':'s')+' marcado'+(marcar.length===1?'':'s')
+      +(jaTinha?'\n'+jaTinha+' já estava'+(jaTinha===1?'':'m')+' ticado'+(jaTinha===1?'':'s'):'')
+      +(naoAchei.length?'\n\nNão achei na carteira ('+naoAchei.length+'):\n'+naoAchei.slice(0,20).join('\n')
+        +(naoAchei.length>20?'\n…':''):''));
+  };
+  reader.readAsBinaryString(file);
+}
 async function invAssCopiar(nome){
   nome=nome||invAss();if(!nome)return;
   const c=await invAssCanvas(nome);if(!c)return;
@@ -16587,7 +16641,8 @@ function renderInvestor(c){
           +'<span class="inv-mut" style="font-size:11px">'+n+' gerada'+(n===1?'':'s')+'</span>'
           +'<button class="btn sm wine" onclick="invAssPrint(\''+q+'\')" title="Baixar a imagem com as oportunidades geradas com '+eqEsc(a)+'">Print das geradas</button>'
           +'<button class="btn sm" onclick="invAssCopiar(\''+q+'\')" title="Copiar a imagem para colar no WhatsApp">Copiar</button>'
-          +'<button class="btn sm" onclick="invAssExcel(\''+q+'\')" title="Baixar a carteira de '+eqEsc(a)+' em Excel para ele marcar o que quer oferecer">Baixar Excel</button></span>'})()
+          +'<button class="btn sm" onclick="invAssExcel(\''+q+'\')" title="Baixar a carteira de '+eqEsc(a)+' em Excel para ele marcar o que quer oferecer">Baixar Excel</button>'
+          +'<button class="btn sm" onclick="invAssExcelSobe(\''+q+'\')" title="Subir o Excel que o assessor preencheu: cada OFERECER vira tique">Subir Excel preenchido</button></span>'})()
       +'</div>'
       +'<div class="inv-busca"><input class="filter-inp" type="text" placeholder="Procurar cliente ou conta…" '
       +'value="'+String(window._invBusca||'').replace(/"/g,'&quot;')+'" oninput="invBuscaDeb(this.value)" style="flex:1">'
