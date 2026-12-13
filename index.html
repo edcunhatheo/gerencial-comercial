@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261214-1200';
+const APP_VERSION='20261214-1300';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -12251,7 +12251,13 @@ function kpiCss(){
 .kpx-pill{font-size:11.5px;font-weight:800;border-radius:999px;padding:5px 11px;white-space:nowrap}
 .kpx-pill{background:transparent!important;border:1px solid var(--border);font-weight:700}.kpx-pill.ok{color:var(--muted)}.kpx-pill.atr{color:var(--wine);border-color:var(--wine)}.kpx-pill.na{color:var(--muted-l)}
 .kpx-cv{position:relative;height:300px}
-.kpx-nums{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 8px}
+.kpx-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:6px 0 10px}
+.kpx-nums .kn{border:1px solid var(--border-l);border-radius:10px;padding:8px 11px 7px;background:var(--surface,transparent)}
+.kpx-nums .kn span{display:block;font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.kpx-nums .kn b{display:block;font-size:18px;font-weight:800;color:var(--text);margin:2px 0 0;line-height:1.15;white-space:nowrap}
+.kpx-nums .kn b i{font-style:normal;font-size:13px;font-weight:600;color:var(--muted)}
+.kpx-nums .kn small{display:block;font-size:10.5px;color:var(--muted);margin-top:1px;line-height:1.3}
+.kpx-nums .kn.pc{border-color:var(--wine)}.kpx-nums .kn.pc.atr b{color:var(--wine)}
 .kpx-nums b{color:var(--text);font-size:14px;margin-right:3px}
 .kpx-sec{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-top:16px;overflow-x:auto}
 .kpx-sec h3{margin:0 0 4px;font-size:15px;font-weight:800}
@@ -12404,12 +12410,7 @@ function renderKPIs(c=document.getElementById('main-content')){
     const d=D[e.k],[cls,txt]=situa(d);
     return '<div class="kpx-ch" style="--kc:'+kpiCor(e.k)+'">'
       +'<div class="kpx-chh"><div><h4><i></i>'+e.rot+'</h4><small>'+e.sub+(d.estoque?' · por etapa':' · acumulado do mês')+'</small></div><span class="kpx-pill '+cls+'">'+txt+'</span></div>'
-      +'<div class="kpx-nums"><span><b>'+kpiFmt(d.n,e.k)+'</b>'+(d.estoque?'hoje':'MTD')+'</span>'+(corrente?'<span><b>'+kpiFmt(d.w,e.k)+'</b>WTD'+(d.estoque?' (entrou na semana)':'')+'</span>':'')
-        +'<span><b>'+(d.meta?kpiFmt(d.meta,e.k):'—')+'</b>meta'+(e.k==='bol'?' da área':'')+'</span>'
-        +(d.meta&&corrente&&!d.estoque?'<span><b>'+kpiFmt(d.w,e.k)+'/'+kpiFmt(Math.round(d.espW),e.k)+'</b>pace semana</span><span><b>'+kpiFmt(d.n,e.k)+'/'+kpiFmt(Math.round(d.devia),e.k)+'</b>pace mês</span>':'')
-        +(d.tend!=null?'<span><b>'+kpiFmt(d.tend,e.k)+'</b>tendência no fim do mês</span>':'')
-        +(kpiDin(e.k)?'<span><b>'+d.mtd.length+'</b>negócios</span>':'')+'</div>'
-      +(d.estoque?kpiLegendaEstoque(e.k,!!d.meta):kpiLegenda(e.k,!!d.meta&&!futuro,corrente&&!!uPass))
+      +kpiNums(d,e,corrente)      +(d.estoque?kpiLegendaEstoque(e.k,!!d.meta):kpiLegenda(e.k,!!d.meta&&!futuro,corrente&&!!uPass))
       +'<div class="kpx-cv"><canvas id="kpx-'+e.k+'"></canvas></div></div>';
   }).join('')+'</div>';
   // a tabela fica só na tela: o relatório (print) termina nos gráficos
@@ -12456,6 +12457,20 @@ function renderKPIs(c=document.getElementById('main-content')){
           y:{beginAtZero:true,grace:'8%',grid:{color:grid},border:{display:false},ticks:{color:tick,precision:0,font:{size:11},callback:v=>fmtY(v)}},
           y1:{beginAtZero:true,position:'right',display:false,max:mxD*3.2}}}});
   });
+}
+// números de cada gráfico em blocos: realizado, meta, pace semana, pace mês, tendência
+function kpiNums(d,e,corrente){
+  const k=e.k,F=v=>kpiFmt(v,k);
+  const kn=(rot,val,sub,cls)=>'<div class="kn'+(cls?' '+cls:'')+'"><span>'+rot+'</span><b>'+val+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div>';
+  const pace=(rot,feito,esp)=>{esp=Math.round(esp);const ok=feito>=esp,st=ok?'no ritmo':'abaixo do ritmo';
+    return kpiDin(k)?kn(rot,F(feito),'de '+F(esp)+'<br>'+st,'pc'+(ok?'':' atr')):kn(rot,F(feito)+'<i>/'+F(esp)+'</i>',st,'pc'+(ok?'':' atr'))};
+  let h='<div class="kpx-nums">'
+    +kn('Realizado MTD',F(d.n),kpiDin(k)?d.mtd.length+' negócio'+(d.mtd.length===1?'':'s'):'')
+    +kn(k==='bol'?'Meta da área':'Meta do mês',d.meta?F(d.meta):'—','');
+  if(d.meta&&corrente)h+=pace('Pace semana',d.w,d.espW)+pace('Pace mês',d.n,d.devia);
+  else if(corrente)h+=kn('WTD',F(d.w),'');
+  if(d.tend!=null)h+=kn('Tendência',F(d.tend),'no fim do mês');
+  return h+'</div>';
 }
 // pace = feito / o que já devia estar feito, na semana e no mês (ex.: 20/30)
 function kpiPaceHtml(d,k,corrente){
