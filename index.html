@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261214-1100';
+const APP_VERSION='20261214-1200';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -12151,7 +12151,7 @@ const AREA_KPI='kpi_meta';   // metas: produto = "AAAA-MM|empresa|area|etapa", m
 const KPI_ET=[
   {k:'mar',rot:'Reuniões marcadas',sub:'clique em Marcou'},
   {k:'mac',rot:'Reuniões realizadas',sub:'“Aconteceu” registrado'},
-  {k:'fec',rot:'Negócios para fechar',sub:'estoque de hoje: confirmar + topou + a boletar',estoque:1},
+  {k:'fec',rot:'Negócios para fechar',sub:'confirmar + topou + a boletar (estoque de hoje)',estoque:1},
   {k:'bol',rot:'Negócios fechados',sub:'boletados'},
 ];
 const kpiSt=()=>window._kpi||(window._kpi={emp:empAtual()||'',area:'',ym:localISO(new Date()).slice(0,7),ed:false});
@@ -12352,13 +12352,14 @@ function renderKPIs(c=document.getElementById('main-content')){
   KPI_ET.forEach(e=>{
     const meus=evF.filter(x=>x.t===e.k);
     // estoque (para fechar) só existe hoje: no mês atual vale tudo que está nas etapas
-    const mtd=e.estoque?(corrente?meus:[]):meus.filter(x=>x.iso>=ini&&x.iso<=ate),wtd=corrente?meus.filter(x=>x.iso>=wIni&&x.iso<=hoje):[];
+    // mesmo formato das outras: o estoque de hoje acumulado pelo dia em que entrou na etapa (o que entrou antes do mês conta no dia 1º)
+    const mtd=e.estoque?(corrente?meus.map(x=>x.iso<ini?Object.assign({},x,{iso:ini}):x):[]):meus.filter(x=>x.iso>=ini&&x.iso<=ate),wtd=corrente?meus.filter(x=>x.iso>=wIni&&x.iso<=hoje):[];
     const meta=kpiMeta(s.ym,e.k,s.emp,s.area);
     const n=kpiSoma(mtd,e.k),w=kpiSoma(wtd,e.k);
     // pace da semana: o que a meta do mês pede para os dias úteis da semana até hoje
-    const espW=!e.estoque&&corrente&&meta?meta*fnUteis(wIni,hoje)/uMes:null;
-    D[e.k]={mtd,wtd,n,w,meta,espW,pct:meta?Math.round(n/meta*100):null,devia:e.estoque?meta:meta*esperado,estoque:!!e.estoque,
-      tend:!e.estoque&&corrente&&uPass?Math.round(n/uPass*uMes):null};
+    const espW=corrente&&meta?meta*fnUteis(wIni,hoje)/uMes:null;
+    D[e.k]={mtd,wtd,n,w,meta,espW,pct:meta?Math.round(n/meta*100):null,devia:meta*esperado,estoque:false,
+      tend:corrente&&uPass?Math.round(n/uPass*uMes):null};
     window['_kpiL_'+e.k]=mtd;
   });
   const situa=d=>futuro?['na','mês não começou']:d.estoque&&!corrente?['na','só existe hoje']:!d.meta?['na','sem meta']
