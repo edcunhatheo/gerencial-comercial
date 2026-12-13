@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261214-1600';
+const APP_VERSION='20261214-1700';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -14991,7 +14991,7 @@ function sbRender(){
   }).join('');
 
   const podeMexer=typeof podeMexerColunas==='function'?podeMexerColunas():true;
-  const editor=podeMexer?'<div class="ba-sec"><div class="sb-h">As situações possíveis</div>'
+  const editor=podeMexer?'<div class="ba-sec sb-ed"><div class="sb-h">As situações possíveis</div>'
     +'<div style="font-size:11px;color:var(--muted);margin-bottom:7px">Combine com o time e ajuste aqui. '
     +'O que você criar passa a valer para todas as oportunidades em stand-by da saúde.</div>'
     +'<div class="sb-vars">'
@@ -15004,7 +15004,10 @@ function sbRender(){
     +'<button class="btn sm wine" onclick="sbAddVar()">Adicionar</button></div></div>':'';
 
   document.getElementById('ba-title').innerHTML='Stand-by · Plano de saúde'
-    +' <span style="font-size:11px;font-weight:600;color:var(--muted)">· o que está esperando, e quando entra</span>';
+    +' <span style="font-size:11px;font-weight:600;color:var(--muted)">· o que está esperando, e quando entra</span>'
+    +'<span class="sw-noprint" style="display:inline-flex;gap:6px;margin-left:12px;vertical-align:middle">'
+      +'<button class="kpx-print-bt" onclick="sbPrint(1)" title="Copia a imagem do stand-by">'+KPI_ICO_PRINT+'Copiar print</button>'
+      +'<button class="kpx-print-bt" onclick="sbPrint(0)" title="Salva o stand-by como imagem">Salvar imagem</button></span>';
   body.innerHTML=
     '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">'
     +cx('Oportunidades',lista.length,'')
@@ -15023,6 +15026,27 @@ function sbRender(){
       +'</tr></thead><tbody>'+linhas+'</tbody></table></div></div>'
       :'<div class="ba-vazio">Nenhuma oportunidade de Plano de saúde em stand-by.</div>')
     +editor;
+}
+// print do stand-by da saúde: a janela inteira (sem os botões e o editor de situações), mesmo a parte que precisa rolar
+async function sbPrint(copiar){
+  if(typeof html2canvas==='undefined'){showToast('Recurso de imagem ainda carregando');return}
+  const box=document.getElementById('ba-body').parentElement;
+  const claro=temaAtual()!=='dark',bg=claro?'#FFFFFF':'#1E1A1B';
+  try{
+    const cv=await html2canvas(box,{scale:2,backgroundColor:bg,useCORS:true,
+      ignoreElements:x=>!!(x.classList&&(x.classList.contains('sw-noprint')||x.classList.contains('modal-x')||x.classList.contains('sb-ed'))),
+      onclone:d=>{const b=d.getElementById('ba-body').parentElement;b.style.maxHeight='none';b.style.height='auto';b.style.overflow='visible';
+        const bb=d.getElementById('ba-body');bb.style.maxHeight='none';bb.style.overflow='visible'},
+      height:box.scrollHeight,windowHeight:box.scrollHeight+200});
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    const nome='stand-by-saude-'+localISO(new Date())+'.png';
+    if(copiar){
+      try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);showToast('Print copiado! Cole com Ctrl+V',true);return}
+      catch(e){showToast('Não deu para copiar, salvando a imagem')}
+    }
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    if(!copiar)showToast('Imagem salva',true);
+  }catch(e){showToast('Não consegui gerar o print: '+e.message)}
 }
 function mesExtenso(ym){
   if(!/^\d{4}-\d{2}$/.test(ym||''))return ym||'—';
