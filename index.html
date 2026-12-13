@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261213-1800';
+const APP_VERSION='20261213-1900';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -12223,7 +12223,7 @@ function kpiCss(){
 .kpx-hero{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
 .kpx-tile{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px 14px;cursor:pointer;transition:transform .15s,box-shadow .15s}
 .kpx-tile:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.08)}
-.kpx-tile:before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--kc)}
+.kpx-tile:before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--kc);opacity:.85}
 .kpx-tile .t{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .kpx-tile .v{display:flex;align-items:baseline;gap:8px;margin:6px 0 2px}
 .kpx-tile .v b{font-size:38px;line-height:1;font-weight:800;color:var(--text)}
@@ -12234,7 +12234,7 @@ function kpiCss(){
 .kpx-pb i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--kc)}
 .kpx-pb em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text);opacity:.55}
 .kpx-pl{display:flex;justify-content:space-between;font-size:11px;margin-top:6px;color:var(--muted)}
-.kpx-pl b.ok{color:#2E7D4F}.kpx-pl b.atr{color:#C0392B}
+.kpx-pl b.ok{color:var(--muted)}.kpx-pl b.atr{color:var(--wine)}
 .kpx-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .kpx-ch{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 18px 12px}
 .kpx-chh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
@@ -12242,7 +12242,7 @@ function kpiCss(){
 .kpx-chh h4 i{width:10px;height:10px;border-radius:3px;background:var(--kc);display:inline-block}
 .kpx-chh small{display:block;font-size:11.5px;color:var(--muted);margin-top:3px}
 .kpx-pill{font-size:11.5px;font-weight:800;border-radius:999px;padding:5px 11px;white-space:nowrap}
-.kpx-pill.ok{background:#2E7D4F1F;color:#2E7D4F}.kpx-pill.atr{background:#C0392B1F;color:#C0392B}.kpx-pill.na{background:var(--surf3);color:var(--muted)}
+.kpx-pill{background:transparent!important;border:1px solid var(--border);font-weight:700}.kpx-pill.ok{color:var(--muted)}.kpx-pill.atr{color:var(--wine);border-color:var(--wine)}.kpx-pill.na{color:var(--muted-l)}
 .kpx-cv{position:relative;height:300px}
 .kpx-nums{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 8px}
 .kpx-nums b{color:var(--text);font-size:14px;margin-right:3px}
@@ -12278,8 +12278,41 @@ function kpiCss(){
 `;
   document.head.appendChild(st);
 }
-const KPI_COR={mar:'#7A2233',mac:'#B04A5E',fec:'#D4A24C',bol:'#2E7D4F'};
-const KPI_COR_D={mar:'#D4586C',mac:'#E08A9A',fec:'#E3B964',bol:'#5FB383'};
+const KPI_COR={mar:'#7A2233',mac:'#7A2233',fec:'#7A2233',bol:'#7A2233'};   // uma cor só: o vinho
+const KPI_COR_D={mar:'#D4586C',mac:'#D4586C',fec:'#D4586C',bol:'#D4586C'};
+// números dentro do gráfico: o valor de cada dia em cima da barra e, nas pontas,
+// o acumulado de hoje, a meta do mês e onde a tendência termina
+const kpiRotulos={id:'kpxRot',afterDatasetsDraw(ch,a,o){
+  if(!o||!o.curto)return;
+  const {ctx,chartArea:A}=ch;ctx.save();
+  const fonte='system-ui,-apple-system,Segoe UI,Arial,sans-serif';
+  const pilula=(txt,x,y,fundo,borda,cor)=>{
+    ctx.font='700 11px '+fonte;const w=ctx.measureText(txt).width+12,h=19;
+    let x0=Math.min(Math.max(x-w/2,A.left),A.right-w);const y0=Math.max(A.top-16,y-h-8);
+    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x0,y0,w,h,5);else ctx.rect(x0,y0,w,h);
+    ctx.fillStyle=fundo;ctx.fill();if(borda){ctx.strokeStyle=borda;ctx.lineWidth=1;ctx.stroke()}
+    ctx.fillStyle=cor;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x0+w/2,y0+h/2+.5);
+    return y0;
+  };
+  // valor do dia em cima de cada barra
+  ch.data.datasets.forEach((ds,i)=>{
+    if(ds.type!=='bar')return;const M=ch.getDatasetMeta(i);
+    ctx.font='600 9.5px '+fonte;ctx.fillStyle=o.muted;ctx.textAlign='center';ctx.textBaseline='bottom';
+    M.data.forEach((el,j)=>{const v=ds.data[j];if(v)ctx.fillText(o.curto(v),el.x,el.y-2)});
+  });
+  // pontas das linhas
+  const ponto=(tipo)=>{const i=ch.data.datasets.findIndex(d=>d._rot===tipo);if(i<0)return null;
+    const ds=ch.data.datasets[i];let j=tipo==='real'&&o.iHoje>=0?o.iHoje:ds.data.length-1;
+    while(j>=0&&ds.data[j]==null)j--;if(j<0)return null;
+    const el=ch.getDatasetMeta(i).data[j];return el?{x:el.x,y:el.y,v:ds.data[j]}:null};
+  const pM=ponto('meta'),pT=ponto('tend'),pR=ponto('real');
+  let yMeta=null;
+  if(pM)yMeta=pilula('Meta '+o.longo(pM.v),pM.x,pM.y,o.fundo,o.meta,o.meta);
+  if(pT){let y=pT.y;if(yMeta!=null&&Math.abs((y-27)-yMeta)<22)y=yMeta+60>A.bottom?yMeta-4:yMeta+48;
+    pilula('Tendência '+o.longo(pT.v),pT.x,y,o.fundo,o.cor,o.cor)}
+  if(pR)pilula(o.longo(pR.v),pR.x,pR.y,o.cor,null,'#fff');
+  ctx.restore();
+}};
 const kpiCor=k=>(temaAtual()==='dark'?KPI_COR_D:KPI_COR)[k];
 function renderKPIs(c=document.getElementById('main-content')){
   kpiCss();
@@ -12379,22 +12412,28 @@ function renderKPIs(c=document.getElementById('main-content')){
     const tend=corrente&&uPass&&iHoje>=0?dias.map((x,i)=>i<iHoje?null:Math.round(real[iHoje]/uPass*fnUteis(ini,x)*10)/10):null;
     if(tend&&iHoje>=0)tend[iHoje]=real[iHoje];
     const ctx=cv.getContext('2d');
-    const grad=ctx.createLinearGradient(0,0,0,300);grad.addColorStop(0,cor+'55');grad.addColorStop(1,cor+'05');
+    const grad=ctx.createLinearGradient(0,0,0,300);grad.addColorStop(0,cor+'2E');grad.addColorStop(1,cor+'00');
+    const barra=dark?'#4A4242':'#DDD6D2';
     const ds=[
-      {type:'line',label:'Realizado (acumulado)',data:real,borderColor:cor,backgroundColor:grad,borderWidth:3,fill:true,tension:.3,
-        pointRadius:real.map((v,i)=>i===iHoje?5:0),pointBackgroundColor:cor,pointBorderColor:'#fff',pointBorderWidth:2,pointHoverRadius:5,order:1,yAxisID:'y'},
+      {type:'line',label:'Realizado (acumulado)',data:real,borderColor:cor,backgroundColor:grad,borderWidth:2.5,fill:true,tension:.3,
+        pointRadius:real.map((v,i)=>i===iHoje?4.5:0),pointBackgroundColor:cor,pointBorderColor:dark?'#1E1A1B':'#fff',pointBorderWidth:2,pointHoverRadius:5,order:1,yAxisID:'y',_rot:'real'},
     ];
-    if(d.meta)ds.push({type:'line',label:'Projeção da meta',data:proj,borderColor:metaCor,borderDash:[7,6],borderWidth:2,fill:false,tension:0,pointRadius:0,pointHoverRadius:4,order:2,yAxisID:'y'});
-    if(tend)ds.push({type:'line',label:'Tendência',data:tend,borderColor:cor,borderDash:[2,4],borderWidth:2,fill:false,tension:0,pointRadius:0,pointHoverRadius:4,order:3,yAxisID:'y'});
-    ds.push({type:'bar',label:'No dia',data:porDia,backgroundColor:dias.map((x,i)=>fimSem[i]?cor+'22':cor+'40'),borderRadius:4,maxBarThickness:14,order:4,yAxisID:'y1'});
+    if(d.meta)ds.push({type:'line',label:'Projeção da meta',data:proj,borderColor:metaCor,borderDash:[7,6],borderWidth:1.6,fill:false,tension:0,pointRadius:0,pointHoverRadius:4,order:2,yAxisID:'y',_rot:'meta'});
+    if(tend)ds.push({type:'line',label:'Tendência',data:tend,borderColor:cor,borderDash:[2,4],borderWidth:1.6,fill:false,tension:0,pointRadius:0,pointHoverRadius:4,order:3,yAxisID:'y',_rot:'tend'});
+    ds.push({type:'bar',label:'No dia',data:porDia,backgroundColor:dias.map((x,i)=>fimSem[i]?barra+'88':barra),borderRadius:3,maxBarThickness:14,order:4,yAxisID:'y1'});
     const mxD=Math.max(1,...porDia.filter(v=>v!=null));
-    charts['kpx'+e.k]=new Chart(cv,{data:{labels:dias.map(x=>+x.slice(8)),datasets:ds},
+    const din=kpiDin(e.k);
+    const curto=v=>{v=+v||0;if(!din)return (Math.round(v*10)/10).toLocaleString('pt-BR');
+      return v>=1e6?(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+'M':v>=1e3?Math.round(v/1e3)+'k':String(Math.round(v))};
+    charts['kpx'+e.k]=new Chart(cv,{plugins:[kpiRotulos],data:{labels:dias.map(x=>+x.slice(8)),datasets:ds},
       options:{responsive:true,maintainAspectRatio:false,animation:window._kpiPrint?false:{duration:900,easing:'easeOutQuart'},interaction:{mode:'index',intersect:false},
+        layout:{padding:{top:22,right:8}},
         plugins:{legend:{display:false},
+          kpxRot:{iHoje,cor,meta:metaCor,muted:tick,fundo:dark?'#1E1A1B':'#fff',curto,longo:v=>din?curto(v):fnN(v)},
           tooltip:{backgroundColor:dark?'#2A2425':'#fff',titleColor:dark?'#F0EAE8':'#1C1B1A',bodyColor:dark?'#F0EAE8':'#1C1B1A',borderColor:grid,borderWidth:1,padding:10,
             callbacks:{title:x=>'Dia '+x[0].label+' de '+nomeMes.split(' ')[0],label:x=>x.raw==null?null:' '+x.dataset.label+': '+fmtY(x.raw)}}},
         scales:{x:{grid:{display:false},ticks:{color:tick,maxTicksLimit:16,font:{size:11}}},
-          y:{beginAtZero:true,grid:{color:grid},border:{display:false},ticks:{color:tick,precision:0,font:{size:11},callback:v=>fmtY(v)}},
+          y:{beginAtZero:true,grace:'8%',grid:{color:grid},border:{display:false},ticks:{color:tick,precision:0,font:{size:11},callback:v=>fmtY(v)}},
           y1:{beginAtZero:true,position:'right',display:false,max:mxD*3.2}}}});
   });
 }
@@ -12406,7 +12445,7 @@ function kpiTabela(ev,s,emps,areas,ini,ate,corrente,wIni,hoje){
     const n=kpiSoma(ev.filter(x=>x.t===k&&(!emp||x.emp===emp)&&(!ak||x.area===ak)&&x.iso>=ini&&x.iso<=ate),k);
     const w=corrente?kpiSoma(ev.filter(x=>x.t===k&&(!emp||x.emp===emp)&&(!ak||x.area===ak)&&x.iso>=wIni&&x.iso<=hoje),k):null;
     const mt=kpiMeta(s.ym,k,emp,ak),p=mt?n/mt:null;
-    const bg=p==null?'':' style="background:'+kpiCor(k)+Math.round(20+Math.min(1,p)*90).toString(16).padStart(2,'0')+'"';
+    const bg=p==null?'':' style="background:'+kpiCor(k)+Math.round(8+Math.min(1,p)*40).toString(16).padStart(2,'0')+'"';
     return '<td'+bg+'><b>'+kpiFmt(n,k)+'</b>'+(mt?' <span style="color:var(--muted)">/ '+kpiFmt(mt,k)+'</span>':'')
       +'<small>'+(mt?Math.round(p*100)+'% da meta':'')+(w!=null?(mt?' · ':'')+'WTD '+kpiFmt(w,k):'')+'</small></td>';
   };
@@ -12423,11 +12462,11 @@ function kpiLegenda(k,temMeta,temTend){
   const cor=kpiCor(k),meta=temaAtual()==='dark'?'#D8D0CC':'#4A4644';
   const sv=(inner)=>'<svg width="28" height="12" viewBox="0 0 28 12" aria-hidden="true">'+inner+'</svg>';
   const it=[
-    ['Realizado',sv('<rect x="0" y="6" width="28" height="6" fill="'+cor+'" opacity=".18"/><line x1="0" y1="6" x2="28" y2="6" stroke="'+cor+'" stroke-width="3" stroke-linecap="round"/>')],
+    ['Realizado',sv('<rect x="0" y="6" width="28" height="6" fill="'+cor+'" opacity=".12"/><line x1="0" y1="6" x2="28" y2="6" stroke="'+cor+'" stroke-width="3" stroke-linecap="round"/>')],
   ];
   if(temMeta)it.push(['Projeção da meta',sv('<line x1="1" y1="6" x2="27" y2="6" stroke="'+meta+'" stroke-width="2" stroke-dasharray="7 5"/>')]);
   if(temTend)it.push(['Tendência',sv('<line x1="1" y1="6" x2="27" y2="6" stroke="'+cor+'" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>')]);
-  it.push(['No dia',sv('<rect x="4" y="4" width="5" height="8" rx="1.5" fill="'+cor+'" opacity=".4"/><rect x="11.5" y="1" width="5" height="11" rx="1.5" fill="'+cor+'" opacity=".4"/><rect x="19" y="6" width="5" height="6" rx="1.5" fill="'+cor+'" opacity=".4"/>')]);
+  const cb=temaAtual()==='dark'?'#4A4242':'#DDD6D2';it.push(['No dia',sv('<rect x="4" y="4" width="5" height="8" rx="1.5" fill="'+cb+'"/><rect x="11.5" y="1" width="5" height="11" rx="1.5" fill="'+cb+'"/><rect x="19" y="6" width="5" height="6" rx="1.5" fill="'+cb+'"/>')]);
   return '<div class="kpx-leg">'+it.map(([t,s])=>'<span>'+s+t+'</span>').join('')+'</div>';
 }
 // ══ PRINT EM FORMATO DE RELATÓRIO ══
