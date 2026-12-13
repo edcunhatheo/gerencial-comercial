@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261214-1400';
+const APP_VERSION='20261214-1500';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -12369,15 +12369,17 @@ function renderKPIs(c=document.getElementById('main-content')){
     const espW=corrente&&meta?meta*fnUteis(wIni,hoje)/uMes:null;
     // pace: nas outras etapas é o próprio realizado; em para fechar são as entradas novas no estoque
     const E=e.estoque?evF.filter(x=>x.t==='fecE'):null;
-    const serie=E?E.filter(x=>x.iso>=ini&&x.iso<=ate):mtd;
-    const pN=E?kpiSoma(serie,e.k):n,pW=E?kpiSoma(E.filter(x=>x.iso>=wIni&&x.iso<=hoje),e.k):w;
-    D[e.k]={mtd,wtd,n,w,meta,espW,serie,pN,pW,ent:!!E,pct:meta?Math.round(n/meta*100):null,devia:meta*esperado,estoque:false,
+    // para fechar: o mês compara o estoque de hoje com a meta cheia; a semana olha as entradas novas
+    const serie=mtd;
+    const pN=n,pW=E?kpiSoma(E.filter(x=>x.iso>=wIni&&x.iso<=hoje),e.k):w;
+    D[e.k]={mtd,wtd,n,w,meta,espW,serie,pN,pW,ent:!!E,pct:meta?Math.round(n/meta*100):null,devia:E?meta:meta*esperado,estoque:false,
       // sem tendência em para fechar: o estoque também perde o que boleta ou cai, projetar só as entradas engana
       tend:!E&&corrente&&uPass?Math.round(pN/uPass*uMes):null};
     window['_kpiL_'+e.k]=mtd;
   });
   const situa=d=>futuro?['na','mês não começou']:d.estoque&&!corrente?['na','só existe hoje']:!d.meta?['na','sem meta']
     :d.estoque?(d.n>=d.meta?['ok','acima da meta']:['atr','abaixo da meta'])
+    :corrente&&d.ent?(d.n>=d.meta?['ok','meta atingida']:['atr','abaixo da meta'])
     :corrente?(d.pN>=d.devia?['ok','no ritmo']:['atr','abaixo do ritmo'])
     :(d.n>=d.meta?['ok','meta batida']:['atr','meta não batida']);
   let h='<div class="kpx-top">'
@@ -12435,7 +12437,7 @@ function renderKPIs(c=document.getElementById('main-content')){
     const porDia=dias.map(x=>x>ate?null:kpiSoma(d.serie.filter(z=>z.iso===x),e.k));
     const fmtY=v=>kpiDin(e.k)?fmtR(v):(Math.round(v*10)/10).toLocaleString('pt-BR');
     let acc=0;const real=porDia.map(v=>v==null?null:(acc+=v));
-    const proj=dias.map(x=>d.meta?Math.round(d.meta*fnUteis(ini,x)/uMes*10)/10:null);
+    const proj=dias.map(x=>!d.meta?null:d.ent?d.meta:Math.round(d.meta*fnUteis(ini,x)/uMes*10)/10);
     // tendência: do último ponto real até o fim do mês, no ritmo atual
     const iHoje=dias.indexOf(ate);
     const tend=d.tend!=null&&corrente&&uPass&&iHoje>=0?dias.map((x,i)=>i<iHoje?null:Math.round(real[iHoje]/uPass*fnUteis(ini,x)*10)/10):null;
@@ -12444,10 +12446,10 @@ function renderKPIs(c=document.getElementById('main-content')){
     const grad=ctx.createLinearGradient(0,0,0,300);grad.addColorStop(0,cor+'2E');grad.addColorStop(1,cor+'00');
     const barra=dark?'#4A4242':'#DDD6D2';
     const ds=[
-      {type:'line',label:d.ent?'Entradas novas (acumulado)':'Realizado (acumulado)',data:real,borderColor:cor,backgroundColor:grad,borderWidth:2.5,fill:true,tension:.3,
+      {type:'line',label:d.ent?'Estoque (acumulado)':'Realizado (acumulado)',data:real,borderColor:cor,backgroundColor:grad,borderWidth:2.5,fill:true,tension:.3,
         pointRadius:real.map((v,i)=>i===iHoje?4.5:0),pointBackgroundColor:cor,pointBorderColor:dark?'#1E1A1B':'#fff',pointBorderWidth:2,pointHoverRadius:5,order:1,yAxisID:'y',_rot:'real'},
     ];
-    if(d.meta)ds.push({type:'line',label:'Projeção da meta',data:proj,borderColor:metaCor,borderDash:[7,6],borderWidth:1.6,fill:false,tension:0,pointRadius:0,pointHoverRadius:4,order:2,yAxisID:'y',_rot:'meta'});
+    if(d.meta)ds.push({type:'line',label:d.ent?'Meta do mês':'Projeção da meta',data:proj,borderColor:metaCor,borderDash:[7,6],borderWidth:1.6,fill:false,tension:0,pointRadius:0,pointHoverRadius:4,order:2,yAxisID:'y',_rot:'meta'});
     if(tend)ds.push({type:'line',label:'Tendência',data:tend,borderColor:cor,borderDash:[2,4],borderWidth:1.6,fill:false,tension:0,pointRadius:0,pointHoverRadius:4,order:3,yAxisID:'y',_rot:'tend'});
     ds.push({type:'bar',label:'No dia',data:porDia,backgroundColor:dias.map((x,i)=>fimSem[i]?barra+'88':barra),borderRadius:3,maxBarThickness:14,order:4,yAxisID:'y1'});
     const mxD=Math.max(1,...porDia.filter(v=>v!=null));
@@ -12475,7 +12477,7 @@ function kpiNums(d,e,corrente){
   let h='<div class="kpx-nums">'
     +kn(d.ent?'Estoque hoje':'Realizado MTD',F(d.n),kpiDin(k)?d.mtd.length+' negócio'+(d.mtd.length===1?'':'s'):'')
     +kn(k==='bol'?'Meta da área':'Meta do mês',d.meta?F(d.meta):'—','');
-  if(d.meta&&corrente)h+=pace(d.ent?'Pace semana · entradas':'Pace semana',d.pW,d.espW)+pace(d.ent?'Pace mês · entradas':'Pace mês',d.pN,d.devia);
+  if(d.meta&&corrente)h+=pace(d.ent?'Pace semana · entradas':'Pace semana',d.pW,d.espW)+(d.ent?kn('Estoque vs meta do mês',F(d.n),'de '+F(d.meta)+'<br>'+(d.n>=d.meta?'meta atingida':'faltam '+F(d.meta-d.n)),'pc'+(d.n>=d.meta?'':' atr')):pace('Pace mês',d.pN,d.devia));
   else if(corrente)h+=kn('WTD',F(d.w),'');
   if(d.tend!=null)h+=kn('Tendência',F(d.tend),d.ent?'de entradas no mês':'no fim do mês');
   return h+'</div>';
@@ -12485,7 +12487,7 @@ function kpiPaceHtml(d,k,corrente){
   if(!corrente||!d.meta||d.estoque)return '';
   const cel=(rot,feito,esp)=>{esp=Math.round(esp);const ok=feito>=esp;
     return '<div><span>'+rot+'</span><b class="'+(ok?'ok':'atr')+'">'+kpiFmt(feito,k)+'<i>/'+kpiFmt(esp,k)+'</i></b></div>'};
-  return '<div class="kpx-pace">'+cel('Pace semana',d.pW,d.espW)+cel('Pace mês',d.pN,d.devia)+'</div>';
+  return '<div class="kpx-pace">'+cel('Pace semana',d.pW,d.espW)+cel(d.ent?'Vs meta do mês':'Pace mês',d.pN,d.devia)+'</div>';
 }
 // para fechar: a fotografia de hoje, uma barra por etapa e a meta como linha
 const KPI_ETAPAS_EST=['Cliente confirmar','Cliente topou','A boletar'];
@@ -12536,9 +12538,9 @@ function kpiLegenda(k,temMeta,temTend){
   const cor=kpiCor(k),meta=temaAtual()==='dark'?'#D8D0CC':'#4A4644';
   const sv=(inner)=>'<svg width="28" height="12" viewBox="0 0 28 12" aria-hidden="true">'+inner+'</svg>';
   const it=[
-    [k==='fec'?'Entradas novas':'Realizado',sv('<rect x="0" y="6" width="28" height="6" fill="'+cor+'" opacity=".12"/><line x1="0" y1="6" x2="28" y2="6" stroke="'+cor+'" stroke-width="3" stroke-linecap="round"/>')],
+    [k==='fec'?'Estoque':'Realizado',sv('<rect x="0" y="6" width="28" height="6" fill="'+cor+'" opacity=".12"/><line x1="0" y1="6" x2="28" y2="6" stroke="'+cor+'" stroke-width="3" stroke-linecap="round"/>')],
   ];
-  if(temMeta)it.push(['Projeção da meta',sv('<line x1="1" y1="6" x2="27" y2="6" stroke="'+meta+'" stroke-width="2" stroke-dasharray="7 5"/>')]);
+  if(temMeta)it.push([k==='fec'?'Meta do mês':'Projeção da meta',sv('<line x1="1" y1="6" x2="27" y2="6" stroke="'+meta+'" stroke-width="2" stroke-dasharray="7 5"/>')]);
   if(temTend)it.push(['Tendência',sv('<line x1="1" y1="6" x2="27" y2="6" stroke="'+cor+'" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>')]);
   const cb=temaAtual()==='dark'?'#4A4242':'#DDD6D2';it.push(['No dia',sv('<rect x="4" y="4" width="5" height="8" rx="1.5" fill="'+cb+'"/><rect x="11.5" y="1" width="5" height="11" rx="1.5" fill="'+cb+'"/><rect x="19" y="6" width="5" height="6" rx="1.5" fill="'+cb+'"/>')]);
   return '<div class="kpx-leg">'+it.map(([t,s])=>'<span>'+s+t+'</span>').join('')+'</div>';
