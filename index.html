@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261213-1300';
+const APP_VERSION='20261213-1500';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -12184,8 +12184,22 @@ function kpiColeta(de,ate){
   window._kpiC={raw:OPPS_RAW,metas:METAS_RAW,de,ate,ev:out};
   return out;
 }
-const kpiMetaRow=(ym,emp,ak,k)=>(METAS_RAW||[]).filter(x=>x.area===AREA_KPI&&String(x.produto||'')===ym+'|'+emp+'|'+ak+'|'+k).slice(-1)[0];
+// "para fechar" passou a ser em R$ (13/12/26): grava como fecR, e a meta antiga em quantidade (fec) fica de fora
+const kpiChave=k=>k==='fec'?'fecR':k;
+const kpiMetaRow=(ym,emp,ak,k)=>(METAS_RAW||[]).filter(x=>x.area===AREA_KPI&&String(x.produto||'')===ym+'|'+emp+'|'+ak+'|'+kpiChave(k)).slice(-1)[0];
+// para fechar e fechados se medem em R$; reuniões, em quantidade
+const kpiDin=k=>k==='fec'||k==='bol';
+const kpiSoma=(l,k)=>kpiDin(k)?l.reduce((t,x)=>t+(x.valor||0),0):l.length;
+const kpiFmt=(v,k)=>kpiDin(k)?fmtR(v):fnN(v);
+// meta de fechados = a meta em R$ que o diretor já define por área (aba Metas)
+function kpiMetaArea(ym,emp,ak){
+  const emps=empresasDoUsuario(),areas=areasVis().map(([a])=>a);
+  return (METAS_RAW||[]).filter(m=>AREAS[m.area]&&String(m.mes)===ym&&emps.includes(m.empresa||EMP_PADRAO)
+    &&(!emp||(m.empresa||EMP_PADRAO)===emp)&&areas.includes(m.area)&&(!ak||m.area===ak))
+    .reduce((s,m)=>s+(+m.meta_valor||0),0);
+}
 function kpiMeta(ym,k,emp,ak){
+  if(k==='bol')return kpiMetaArea(ym,emp,ak);
   let s=0;
   (emp?[emp]:empresasDoUsuario()).forEach(e=>(ak?[ak]:areasVis().map(([a])=>a)).forEach(a=>{
     const m=kpiMetaRow(ym,e,a,k);if(m)s+=+m.meta_valor||0}));
@@ -12282,14 +12296,14 @@ function renderKPIs(c=document.getElementById('main-content')){
     const meus=evF.filter(x=>x.t===e.k);
     const mtd=meus.filter(x=>x.iso>=ini&&x.iso<=ate),wtd=corrente?meus.filter(x=>x.iso>=wIni&&x.iso<=hoje):[];
     const meta=kpiMeta(s.ym,e.k,s.emp,s.area);
-    D[e.k]={mtd,wtd,meta,pct:meta?Math.round(mtd.length/meta*100):null,devia:meta*esperado,
-      tend:corrente&&uPass?Math.round(mtd.length/uPass*uMes):null,
-      vol:e.k==='bol'||e.k==='fec'?mtd.reduce((t,x)=>t+(x.valor||0),0):null};
+    const n=kpiSoma(mtd,e.k),w=kpiSoma(wtd,e.k);
+    D[e.k]={mtd,wtd,n,w,meta,pct:meta?Math.round(n/meta*100):null,devia:meta*esperado,
+      tend:corrente&&uPass?Math.round(n/uPass*uMes):null};
     window['_kpiL_'+e.k]=mtd;
   });
   const situa=d=>futuro?['na','mês não começou']:!d.meta?['na','sem meta']
-    :corrente?(d.mtd.length>=d.devia?['ok','no ritmo']:['atr','abaixo do ritmo'])
-    :(d.mtd.length>=d.meta?['ok','meta batida']:['atr','meta não batida']);
+    :corrente?(d.n>=d.devia?['ok','no ritmo']:['atr','abaixo do ritmo'])
+    :(d.n>=d.meta?['ok','meta batida']:['atr','meta não batida']);
   let h='<div class="kpx-top">'
     +'<div class="kpx-mes"><button onclick="kpiMes(-1)" title="Mês anterior">‹</button><b>'+nomeMes+'</b><button onclick="kpiMes(1)" title="Próximo mês">›</button></div>'
     +(emps.length>1?'<div class="kpx-seg">'+seg('emp','','Todas')+emps.map(e=>seg('emp',e,empNome(e))).join('')+'</div>':'')
@@ -12302,12 +12316,13 @@ function renderKPIs(c=document.getElementById('main-content')){
   // faixa de cima: um placar por etapa
   h+='<div class="kpx-hero">'+KPI_ET.map(e=>{
     const d=D[e.k],[cls,txt]=situa(d);
-    const larg=d.meta?Math.min(100,d.mtd.length/d.meta*100):0,marca=d.meta&&corrente?Math.min(100,esperado*100):null;
+    const larg=d.meta?Math.min(100,d.n/d.meta*100):0,marca=d.meta&&corrente?Math.min(100,esperado*100):null;
+    const din=kpiDin(e.k);
     return '<div class="kpx-tile" style="--kc:'+kpiCor(e.k)+'" onclick="kpiLista(\''+e.k+'\')" title="Ver a lista">'
       +'<div class="t">'+e.rot+'</div>'
-      +'<div class="v"><b>'+d.mtd.length+'</b><span>'+(d.meta?'de '+d.meta:'no mês')+'</span></div>'
-      +(d.vol!=null?'<div class="r">'+fmtR(d.vol)+'</div>':'<div class="r">'+e.sub+'</div>')
-      +(corrente?'<span class="w">WTD '+d.wtd.length+'</span>':'')
+      +'<div class="v"><b'+(din?' style="font-size:30px"':'')+'>'+kpiFmt(d.n,e.k)+'</b><span>'+(d.meta?'de '+kpiFmt(d.meta,e.k):'no mês')+'</span></div>'
+      +'<div class="r">'+(din?d.mtd.length+' negócio'+(d.mtd.length===1?'':'s')+' · '+e.sub:e.sub)+'</div>'
+      +(corrente?'<span class="w">WTD '+kpiFmt(d.w,e.k)+'</span>':'')
       +'<div class="kpx-pb"><i style="width:'+larg+'%"></i>'+(marca!=null?'<em style="left:'+marca+'%" title="onde devia estar hoje"></em>':'')+'</div>'
       +'<div class="kpx-pl"><span>'+(d.pct!=null?d.pct+'% da meta':'defina a meta')+'</span><b class="'+cls+'">'+txt+'</b></div>'
       +'</div>';
@@ -12317,11 +12332,11 @@ function renderKPIs(c=document.getElementById('main-content')){
     const d=D[e.k],[cls,txt]=situa(d);
     return '<div class="kpx-ch" style="--kc:'+kpiCor(e.k)+'">'
       +'<div class="kpx-chh"><div><h4><i></i>'+e.rot+'</h4><small>'+e.sub+' · acumulado do mês</small></div><span class="kpx-pill '+cls+'">'+txt+'</span></div>'
-      +'<div class="kpx-nums"><span><b>'+d.mtd.length+'</b>MTD</span>'+(corrente?'<span><b>'+d.wtd.length+'</b>WTD</span>':'')
-        +'<span><b>'+(d.meta||'—')+'</b>meta</span>'
-        +(d.meta&&corrente?'<span><b>'+fnN(d.devia)+'</b>esperado hoje</span>':'')
-        +(d.tend!=null?'<span><b>'+d.tend+'</b>tendência no fim do mês</span>':'')
-        +(d.vol!=null?'<span><b>'+fmtR(d.vol)+'</b></span>':'')+'</div>'
+      +'<div class="kpx-nums"><span><b>'+kpiFmt(d.n,e.k)+'</b>MTD</span>'+(corrente?'<span><b>'+kpiFmt(d.w,e.k)+'</b>WTD</span>':'')
+        +'<span><b>'+(d.meta?kpiFmt(d.meta,e.k):'—')+'</b>meta'+(e.k==='bol'?' da área':'')+'</span>'
+        +(d.meta&&corrente?'<span><b>'+kpiFmt(d.devia,e.k)+'</b>esperado hoje</span>':'')
+        +(d.tend!=null?'<span><b>'+kpiFmt(d.tend,e.k)+'</b>tendência no fim do mês</span>':'')
+        +(kpiDin(e.k)?'<span><b>'+d.mtd.length+'</b>negócios</span>':'')+'</div>'
       +'<div class="kpx-cv"><canvas id="kpx-'+e.k+'"></canvas></div></div>';
   }).join('')+'</div>';
   h+=kpiTabela(ev,s,emps,areas,ini,ate,corrente,wIni,hoje);
@@ -12333,7 +12348,8 @@ function renderKPIs(c=document.getElementById('main-content')){
   KPI_ET.forEach(e=>{
     const cv=document.getElementById('kpx-'+e.k);if(!cv)return;
     const cor=kpiCor(e.k),d=D[e.k];
-    const porDia=dias.map(x=>x>ate?null:d.mtd.filter(z=>z.iso===x).length);
+    const porDia=dias.map(x=>x>ate?null:kpiSoma(d.mtd.filter(z=>z.iso===x),e.k));
+    const fmtY=v=>kpiDin(e.k)?fmtR(v):(Math.round(v*10)/10).toLocaleString('pt-BR');
     let acc=0;const real=porDia.map(v=>v==null?null:(acc+=v));
     const proj=dias.map(x=>d.meta?Math.round(d.meta*fnUteis(ini,x)/uMes*10)/10:null);
     // tendência: do último ponto real até o fim do mês, no ritmo atual
@@ -12354,9 +12370,9 @@ function renderKPIs(c=document.getElementById('main-content')){
       options:{responsive:true,maintainAspectRatio:false,animation:{duration:900,easing:'easeOutQuart'},interaction:{mode:'index',intersect:false},
         plugins:{legend:{position:'top',align:'end',labels:{boxWidth:12,boxHeight:12,usePointStyle:true,pointStyle:'rectRounded',font:{size:11},color:tick}},
           tooltip:{backgroundColor:dark?'#2A2425':'#fff',titleColor:dark?'#F0EAE8':'#1C1B1A',bodyColor:dark?'#F0EAE8':'#1C1B1A',borderColor:grid,borderWidth:1,padding:10,
-            callbacks:{title:x=>'Dia '+x[0].label+' de '+nomeMes.split(' ')[0],label:x=>x.raw==null?null:' '+x.dataset.label+': '+(Math.round(x.raw*10)/10).toLocaleString('pt-BR')}}},
+            callbacks:{title:x=>'Dia '+x[0].label+' de '+nomeMes.split(' ')[0],label:x=>x.raw==null?null:' '+x.dataset.label+': '+fmtY(x.raw)}}},
         scales:{x:{grid:{display:false},ticks:{color:tick,maxTicksLimit:16,font:{size:11}}},
-          y:{beginAtZero:true,grid:{color:grid},border:{display:false},ticks:{color:tick,precision:0,font:{size:11}}},
+          y:{beginAtZero:true,grid:{color:grid},border:{display:false},ticks:{color:tick,precision:0,font:{size:11},callback:v=>fmtY(v)}},
           y1:{beginAtZero:true,position:'right',display:false,max:mxD*3.2}}}});
   });
 }
@@ -12365,12 +12381,12 @@ function kpiTabela(ev,s,emps,areas,ini,ate,corrente,wIni,hoje){
   const linhas=[];
   emps.forEach(e=>areas.forEach(([ak,a])=>linhas.push({emp:e,ak,rot:a.name})));
   const cel=(emp,ak,k)=>{
-    const n=ev.filter(x=>x.t===k&&(!emp||x.emp===emp)&&(!ak||x.area===ak)&&x.iso>=ini&&x.iso<=ate).length;
-    const w=corrente?ev.filter(x=>x.t===k&&(!emp||x.emp===emp)&&(!ak||x.area===ak)&&x.iso>=wIni&&x.iso<=hoje).length:null;
+    const n=kpiSoma(ev.filter(x=>x.t===k&&(!emp||x.emp===emp)&&(!ak||x.area===ak)&&x.iso>=ini&&x.iso<=ate),k);
+    const w=corrente?kpiSoma(ev.filter(x=>x.t===k&&(!emp||x.emp===emp)&&(!ak||x.area===ak)&&x.iso>=wIni&&x.iso<=hoje),k):null;
     const mt=kpiMeta(s.ym,k,emp,ak),p=mt?n/mt:null;
     const bg=p==null?'':' style="background:'+kpiCor(k)+Math.round(20+Math.min(1,p)*90).toString(16).padStart(2,'0')+'"';
-    return '<td'+bg+'><b>'+n+'</b>'+(mt?' <span style="color:var(--muted)">/ '+mt+'</span>':'')
-      +'<small>'+(mt?Math.round(p*100)+'% da meta':'')+(w!=null?(mt?' · ':'')+'WTD '+w:'')+'</small></td>';
+    return '<td'+bg+'><b>'+kpiFmt(n,k)+'</b>'+(mt?' <span style="color:var(--muted)">/ '+kpiFmt(mt,k)+'</span>':'')
+      +'<small>'+(mt?Math.round(p*100)+'% da meta':'')+(w!=null?(mt?' · ':'')+'WTD '+kpiFmt(w,k):'')+'</small></td>';
   };
   return '<div class="kpx-sec"><h3>Por área e empresa</h3><div class="kpx-nota">MTD / meta do mês · quanto mais forte a cor, mais perto da meta · clique numa linha para ver os gráficos dela.</div>'
     +'<table class="kpx-t"><thead><tr><th>Área</th>'+KPI_ET.map(e=>'<th>'+e.rot+'</th>').join('')+'</tr></thead><tbody>'
@@ -12391,11 +12407,14 @@ function kpiLista(k){
 }
 function kpiEditor(ym,emps,areas,nomeMes){
   const ant=(()=>{const[y,m]=ym.split('-').map(Number);return localISO(new Date(y,m-2,1)).slice(0,7)})();
-  const inp=(e,ak,k)=>{const m=kpiMetaRow(ym,e,ak,k),v=m&&+m.meta_valor>0?+m.meta_valor:'';
+  const inp=(e,ak,k)=>{
+    // fechados: a meta em R$ da área, a mesma do Dashboard — muda na aba Metas
+    if(k==='bol'){const v=kpiMetaArea(ym,e,ak);return '<td title="Meta da área (aba Metas)"><b>'+(v?fmtR(v):'—')+'</b><small>meta da área</small></td>'}
+    const m=kpiMetaRow(ym,e,ak,k),din=kpiDin(k),v=m&&+m.meta_valor>0?(din?(+m.meta_valor).toLocaleString('pt-BR'):+m.meta_valor):'';
     const pa=kpiMetaRow(ant,e,ak,k);
-    return '<td><input id="kpx-m-'+e+'-'+ak+'-'+k+'" inputmode="numeric" value="'+v+'" placeholder="'+(pa&&+pa.meta_valor>0?pa.meta_valor:'')+'"></td>'};
+    return '<td><input id="kpx-m-'+e+'-'+ak+'-'+k+'" inputmode="numeric"'+(din?' style="width:110px" placeholder="R$ '+(pa&&+pa.meta_valor>0?(+pa.meta_valor).toLocaleString('pt-BR'):'')+'"':' placeholder="'+(pa&&+pa.meta_valor>0?pa.meta_valor:'')+'"')+' value="'+v+'"></td>'};
   return '<div class="kpx-sec" style="margin:0 0 16px"><h3 style="text-transform:none">Metas de '+nomeMes+'</h3>'
-    +'<div class="kpx-nota" style="margin-bottom:6px">Quantidade no mês, por área e empresa. Vazio = sem meta. O número cinza é a meta do mês anterior.</div>'
+    +'<div class="kpx-nota" style="margin-bottom:6px">Reuniões em quantidade; negócios para fechar em R$. A meta de negócios fechados é a meta em R$ de cada área, a mesma do Dashboard (muda na aba Metas). Vazio = sem meta. O número cinza é a meta do mês anterior.</div>'
     +'<table class="kpx-t"><thead><tr><th>Área</th>'+KPI_ET.map(e=>'<th>'+e.rot+'</th>').join('')+'</tr></thead><tbody>'
     +emps.map(e=>areas.map(([ak,a])=>'<tr><td>'+a.name+(emps.length>1?' · '+empNome(e):'')+'</td>'+KPI_ET.map(x=>inp(e,ak,x.k)).join('')+'</tr>').join('')).join('')
     +'</tbody></table><div style="margin-top:10px;display:flex;gap:8px"><button class="btn wine sm" onclick="kpiSalvaMetas()">Salvar metas</button>'
@@ -12406,7 +12425,7 @@ function kpiCopiaAnterior(){
   let n=0;
   document.querySelectorAll('input[id^="kpx-m-"]').forEach(el=>{
     const[,,e,ak,k]=el.id.split('-');const pa=kpiMetaRow(ant,e,ak,k);
-    if(pa&&+pa.meta_valor>0){el.value=pa.meta_valor;n++}
+    if(pa&&+pa.meta_valor>0){el.value=kpiDin(k)?(+pa.meta_valor).toLocaleString('pt-BR'):pa.meta_valor;n++}
   });
   showToast(n?'Copiei '+n+' metas do mês anterior — confira e salve':'O mês anterior não tem metas');
 }
@@ -12416,11 +12435,12 @@ async function kpiSalvaMetas(){
   try{
     for(const el of document.querySelectorAll('input[id^="kpx-m-"]')){
       const[,,e,ak,k]=el.id.split('-');
-      const v=parseInt(String(el.value).replace(/\D/g,''),10)||0;
+      if(k==='bol')continue;
+      const v=kpiDin(k)?Math.round(parseMoeda(el.value)||0):(parseInt(String(el.value).replace(/\D/g,''),10)||0);
       const m=kpiMetaRow(s.ym,e,ak,k);
       if(m){if(+m.meta_valor!==v){await db('PATCH','metas',{meta_valor:v},'id=eq.'+m.id);m.meta_valor=v;mud++}}
       else if(v){
-        const nova={mes:MES_COLUNA,assessor:USER.nome,area:AREA_KPI,produto:s.ym+'|'+e+'|'+ak+'|'+k,meta_valor:v};
+        const nova={mes:MES_COLUNA,assessor:USER.nome,area:AREA_KPI,produto:s.ym+'|'+e+'|'+ak+'|'+kpiChave(k),meta_valor:v};
         const res=await db('POST','metas',nova);
         (METAS_RAW=METAS_RAW||[]).push(normalizaMeta(Object.assign(nova,(Array.isArray(res)&&res[0])||{id:'tmp'+Date.now()})));
         mud++;
