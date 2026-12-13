@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261214-1500';
+const APP_VERSION='20261214-1600';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -7143,7 +7143,7 @@ function renderProxSemana(c=document.getElementById('main-content')){
   const metaHtml='<div class="px-meta">'
     +'<div class="px-mg"><div><span>Meta da semana</span><b>'+(P.meta?fmtR(P.meta):'—')+'</b>'
       +'<i>'+(P.metaDig?'definida para esta semana':P.metaProp?'proporcional à meta do mês ('+fnUteis(J.de,J.ate)+' dias úteis)':'sem meta no mês')+'</i></div>'
-    +'<div><span>Para boletar + topadas</span><b>'+fmtR(vB+vT)+'</b><i>'+fmtR(vB)+' para boletar · '+fmtR(vT)+' topadas</i></div>'
+    +'<div><span>Para boletar + topadas</span><b>'+fmtR(vB+vT)+'</b><i>'+fmtR(vT)+' topadas · '+fmtR(vB)+' para boletar</i></div>'
     +'<div><span>Cobertura da meta</span><b class="'+(cob>=100?'':'px-baixo')+'">'+(P.meta?cob+'%':'—')+'</b>'
       +'<i>'+(P.meta?(vB+vT>=P.meta?'o que já está na mesa cobre a meta':'faltam '+fmtR(P.meta-vB-vT)+' em negócios'):'')+'</i></div></div>'
     +(P.meta?'<div class="px-bar"><i style="width:'+Math.min(100,P.meta?vB/P.meta*100:0)+'%"></i><u style="width:'+Math.min(100-Math.min(100,vB/P.meta*100),vT/P.meta*100)+'%"></u></div>'
@@ -7170,8 +7170,9 @@ function renderProxSemana(c=document.getElementById('main-content')){
       +'<button onclick="window._pxOff=Math.min(4,(window._pxOff||1)+1);renderProxSemana()" '+(J.off>=4?'disabled ':'')+'title="Semana seguinte">▶</button></div>'
     +'<div class="at-card px-card">'
       +etapa(0,'Reuniões marcadas',P.reus.length,nR1+' R1 · '+nR2+' R2',null,listaReu)
-      +etapa(1,'Para boletar',P.aBol.length,naSem(P.aBol).length+' com boleta nesta semana',vB,lista(P.aBol,'Nenhum card em A Boletar.'))
-      +etapa(2,'Topadas',P.top.length,naSem(P.top).length+' com boleta nesta semana',vT,lista(P.top,'Nenhum card em Cliente Topou.'))
+      // ordem do funil: o cliente topa antes de ir para boletar
+      +etapa(1,'Topadas',P.top.length,naSem(P.top).length+' com boleta nesta semana',vT,lista(P.top,'Nenhum card em Cliente Topou.'))
+      +etapa(2,'Para boletar',P.aBol.length,naSem(P.aBol).length+' com boleta nesta semana',vB,lista(P.aBol,'Nenhum card em A Boletar.'))
       +etapa(3,'Meta da semana',P.meta?fmtR(P.meta):'—',cob?cob+'% coberta':'',null,metaHtml)
     +'</div>';
 }
