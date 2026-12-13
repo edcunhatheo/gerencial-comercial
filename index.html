@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261214-0900';
+const APP_VERSION='20261214-1000';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -12403,7 +12403,8 @@ function renderKPIs(c=document.getElementById('main-content')){
       +(d.estoque?kpiLegendaEstoque(e.k,!!d.meta):kpiLegenda(e.k,!!d.meta&&!futuro,corrente&&!!uPass))
       +'<div class="kpx-cv"><canvas id="kpx-'+e.k+'"></canvas></div></div>';
   }).join('')+'</div>';
-  h+=kpiTabela(ev,s,emps,areas,ini,ate,corrente,wIni,hoje)+'</div>';
+  // a tabela fica só na tela: o relatório (print) termina nos gráficos
+  h+='</div>'+kpiTabela(ev,s,emps,areas,ini,ate,corrente,wIni,hoje);
   c.innerHTML=h;
   if(futuro||typeof Chart==='undefined')return;
   const dark=temaAtual()==='dark',tick=dark?'#A49B98':'#85817C',grid=dark?'#2C2626':'#EEE9E5',metaCor=dark?'#D8D0CC':'#4A4644';
