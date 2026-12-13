@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261214-1700';
+const APP_VERSION='20261214-1800';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -12281,6 +12281,7 @@ function kpiCss(){
 .kpx-leg{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 16px;margin:0 0 6px}
 .kpx-leg span{display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
 .kpx-leg svg{flex:none}
+.sbr td{border-bottom:1px solid #EFEAE6;color:#1C1B1A}.sbr th{border-top:0}
 .kpx-pace{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .kpx-pace div{border:1px solid var(--border-l);border-radius:8px;padding:6px 10px}
 .kpx-pace span{display:block;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
@@ -15027,17 +15028,91 @@ function sbRender(){
       :'<div class="ba-vazio">Nenhuma oportunidade de Plano de saúde em stand-by.</div>')
     +editor;
 }
-// print do stand-by da saúde: a janela inteira (sem os botões e o editor de situações), mesmo a parte que precisa rolar
+// print do stand-by da saúde: um relatório montado só para a imagem (sempre claro, largura fixa)
+function sbRelatorioHtml(){
+  const lista=sbLista().sort((a,b)=>sbVolume(b)-sbVolume(a));
+  const V=sbVars();
+  const tot=lista.reduce((s,r)=>s+sbVolume(r),0);
+  const comVig=lista.filter(r=>sbMesDe(sbDe(r).vig));
+  const volVig=comVig.reduce((s,r)=>s+sbVolume(r),0);
+  const semSit=lista.filter(r=>!sbDe(r).sit);
+  const W='#7A2233',TX='#1C1B1A',MU='#7A7570',BD='#E8E2DE',SF='#F7F4F2';
+  const esc=s=>dyEsc(s==null?'':String(s));
+  // meses
+  const porMes={};lista.forEach(r=>{const m=sbMesDe(sbDe(r).vig);(porMes[m]=porMes[m]||[]).push(r)});
+  const comData=Object.keys(porMes).filter(Boolean).sort();
+  const meses=[];
+  if(comData.length){let [y,mo]=comData[0].split('-').map(Number);const [fy,fm]=comData[comData.length-1].split('-').map(Number);
+    for(let g=0;g<60;g++){meses.push(y+'-'+String(mo).padStart(2,'0'));if(y===fy&&mo===fm)break;mo++;if(mo>12){mo=1;y++}}}
+  const somaL=l=>(l||[]).reduce((a,x)=>a+sbVolume(x),0);
+  const cols=meses.map(m=>({rot:sbMesRot(m),v:somaL(porMes[m]),n:(porMes[m]||[]).length,sem:false}));
+  if(porMes['']&&porMes[''].length)cols.push({rot:'Sem data',v:somaL(porMes['']),n:porMes[''].length,sem:true});
+  const topo=Math.max(1,...cols.map(c=>c.v));
+  const barras='<div style="display:flex;align-items:flex-end;gap:10px;height:230px;padding:0 4px">'
+    +cols.map(c=>'<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">'
+      +'<div style="font-size:13px;font-weight:800;color:'+(c.v?TX:'transparent')+';margin-bottom:6px;white-space:nowrap">'+(c.v?dyK(c.v):'·')+'</div>'
+      +'<div style="width:100%;max-width:58px;height:'+(c.v?Math.max(3,Math.round(c.v/topo*150)):2)+'px;background:'+(c.sem?'#B9B1AC':c.v?W:BD)+';border-radius:5px 5px 0 0"></div>'
+      +'<div style="border-top:1px solid '+BD+';width:100%;text-align:center;padding-top:7px;font-size:12px;font-weight:700;white-space:nowrap;color:'+(c.v?TX:MU)+'">'+c.rot+'</div>'
+      +'<div style="font-size:11px;color:'+MU+';height:15px">'+(c.n?c.n+(c.n===1?' op':' ops'):'')+'</div></div>').join('')+'</div>';
+  // situações
+  const porSit={};lista.forEach(r=>{const k=sbDe(r).sit||'';(porSit[k]=porSit[k]||[]).push(r)});
+  const sits=V.filter(v=>porSit[v]&&porSit[v].length).concat(Object.keys(porSit).filter(k=>k&&!V.includes(k)));
+  if(porSit[''])sits.push('');
+  const maxS=Math.max(1,...sits.map(k=>somaL(porSit[k])));
+  const sitHtml=sits.sort((a,b)=>somaL(porSit[b])-somaL(porSit[a])).map(k=>{const v=somaL(porSit[k]),n=porSit[k].length;
+    return '<div style="margin-bottom:13px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px">'
+      +'<b style="color:'+(k?TX:'#A6762A')+'">'+(k?esc(k):'Sem situação')+'</b>'
+      +'<span style="color:'+MU+'">'+n+(n===1?' op':' ops')+' · <b style="color:'+TX+'">'+fmtR(v)+'</b></span></div>'
+      +'<div style="height:8px;background:'+SF+';border-radius:4px"><div style="height:8px;width:'+Math.max(2,v/maxS*100)+'%;background:'+(k?W:'#D9B36E')+';border-radius:4px"></div></div></div>'}).join('');
+  // lista: por mês de entrada, sem data por último
+  const ord=[...lista].sort((a,b)=>{const ma=sbMesDe(sbDe(a).vig)||'9999',mb=sbMesDe(sbDe(b).vig)||'9999';return ma<mb?-1:ma>mb?1:sbVolume(b)-sbVolume(a)});
+  const th=(t,al)=>'<th style="text-align:'+(al||'left')+';font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:'+MU+';font-weight:700;padding:9px 12px;border-bottom:2px solid '+W+';background:#fff">'+t+'</th>';
+  const linhas=ord.map((r,i)=>{const d=sbDe(r),m=sbMesDe(d.vig);
+    return '<tr style="background:'+(i%2?SF:'#fff')+'">'
+      +'<td style="padding:9px 12px"><b style="font-size:13px;color:'+TX+'">'+esc(r.cliente||'Sem nome')+'</b><div style="font-size:11px;color:'+MU+'">'+esc(r.responsavel||'sem closer')+'</div></td>'
+      +'<td style="padding:9px 12px;text-align:right;font-weight:800;font-size:13px;white-space:nowrap;color:'+TX+';background:transparent">'+(sbVolume(r)?fmtR(sbVolume(r)):'—')+'</td>'
+      +'<td style="padding:9px 12px">'+(d.sit?'<span style="display:inline-block;border:1px solid '+W+';color:'+W+';border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:700;white-space:nowrap">'+esc(d.sit)+'</span>'
+        :'<span style="color:#A6762A;font-size:12px;font-weight:700">sem situação</span>')+'</td>'
+      +'<td style="padding:9px 12px;font-size:12.5px;font-weight:700;white-space:nowrap;color:'+(m?TX:MU)+'">'+(m?sbMesRot(m):'sem data')+'</td>'
+      +'<td style="padding:9px 12px;font-size:12px;color:#5E5955">'+esc(d.obs)+'</td></tr>'}).join('');
+  const tile=(rot,v,sub,dest)=>'<div style="flex:1;background:#fff;border:1px solid '+BD+';border-radius:12px;padding:16px 18px;border-top:4px solid '+(dest||W)+'">'
+    +'<div style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:'+MU+';font-weight:700">'+rot+'</div>'
+    +'<div style="font-size:30px;font-weight:800;color:'+TX+';margin-top:4px;line-height:1.1">'+v+'</div>'
+    +'<div style="font-size:12px;color:'+MU+';margin-top:4px">'+sub+'</div></div>';
+  const card=(tit,sub,inner,flex)=>'<div style="flex:'+(flex||1)+';background:#fff;border:1px solid '+BD+';border-radius:12px;padding:18px 20px">'
+    +'<div style="font-size:15px;font-weight:800;color:'+TX+'">'+tit+'</div><div style="font-size:11.5px;color:'+MU+';margin:2px 0 16px">'+sub+'</div>'+inner+'</div>';
+  const agora=new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const pv=tot?Math.round(volVig/tot*100):0;
+  return '<div class="sbr" style="width:1240px;background:#F4F1EE;padding:28px;font-family:inherit;color:'+TX+'">'
+    +'<div style="background:'+W+';color:#fff;border-radius:14px;padding:22px 26px;display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px">'
+      +'<div><div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.75;font-weight:700">Relatório de stand-by</div>'
+      +'<div style="font-size:26px;font-weight:800;margin-top:3px">Plano de saúde</div>'
+      +'<div style="font-size:13px;opacity:.85;margin-top:2px">o que está esperando, e quando o dinheiro entra</div></div>'
+      +'<div style="text-align:right;font-size:12px;opacity:.85">Atualizado em '+agora+'</div></div>'
+    +'<div style="display:flex;gap:14px;margin-bottom:16px">'
+      +tile('Oportunidades',lista.length,'em stand-by hoje')
+      +tile('Volume em stand-by',fmtR(tot),'soma de todas')
+      +tile('Já com vigência',fmtR(volVig),comVig.length+' de '+lista.length+' com data · '+pv+'% do volume')
+      +tile('Sem situação',semSit.length,semSit.length?fmtR(somaL(semSit))+' sem saber o que esperam':'todas qualificadas',semSit.length?'#D9B36E':W)
+    +'</div>'
+    +'<div style="display:flex;gap:14px;margin-bottom:16px">'
+      +card('Quando o dinheiro entra','volume por mês de vigência',cols.length?barras:'<div style="color:'+MU+'">Nenhuma data de vigência preenchida.</div>',1.55)
+      +card('Por situação','o que cada uma está esperando',sitHtml||'<div style="color:'+MU+'">—</div>',1)
+    +'</div>'
+    +card('Oportunidades em stand-by','ordenadas pelo mês em que entram',
+      '<table style="width:100%;border-collapse:collapse"><thead><tr>'+th('Cliente')+th('Volume','right')+th('Situação')+th('Entra em')+th('Observação')+'</tr></thead><tbody>'+linhas+'</tbody></table>')
+    +'<div style="text-align:right;font-size:11px;color:'+MU+';margin-top:12px">Gerencial Comercial</div>'
+    +'</div>';
+}
 async function sbPrint(copiar){
   if(typeof html2canvas==='undefined'){showToast('Recurso de imagem ainda carregando');return}
-  const box=document.getElementById('ba-body').parentElement;
-  const claro=temaAtual()!=='dark',bg=claro?'#FFFFFF':'#1E1A1B';
+  const host=document.createElement('div');
+  host.style.cssText='position:fixed;left:-20000px;top:0;z-index:-1';
+  host.innerHTML=sbRelatorioHtml();
+  document.body.appendChild(host);
   try{
-    const cv=await html2canvas(box,{scale:2,backgroundColor:bg,useCORS:true,
-      ignoreElements:x=>!!(x.classList&&(x.classList.contains('sw-noprint')||x.classList.contains('modal-x')||x.classList.contains('sb-ed'))),
-      onclone:d=>{const b=d.getElementById('ba-body').parentElement;b.style.maxHeight='none';b.style.height='auto';b.style.overflow='visible';
-        const bb=d.getElementById('ba-body');bb.style.maxHeight='none';bb.style.overflow='visible'},
-      height:box.scrollHeight,windowHeight:box.scrollHeight+200});
+    const el=host.firstElementChild;
+    const cv=await html2canvas(el,{scale:2,backgroundColor:'#F4F1EE',useCORS:true,windowWidth:1400,windowHeight:el.scrollHeight+100});
     const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
     const nome='stand-by-saude-'+localISO(new Date())+'.png';
     if(copiar){
@@ -15047,6 +15122,7 @@ async function sbPrint(copiar){
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     if(!copiar)showToast('Imagem salva',true);
   }catch(e){showToast('Não consegui gerar o print: '+e.message)}
+  finally{host.remove()}
 }
 function mesExtenso(ym){
   if(!/^\d{4}-\d{2}$/.test(ym||''))return ym||'—';
