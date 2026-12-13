@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261210-1700';
+const APP_VERSION='20261213-1100';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -4184,7 +4184,7 @@ let curView='';
 function buildNav(){
   const isDiretor=USER.perfil==='diretor';
   const tabs=isDiretor
-    ?[['d-dash','Dashboard','painel'],['d-daily','Daily','daily'],['d-ativ','Atividade','ativ'],['d-proxsem','A semana que vem','agenda'],['d-tarefas','Tarefas','tarefas'],['d-guia','Guia do dia','guia'],['d-investor','Investor','carteira'],['d-agenda','Agenda','agenda'],['d-historico','Histórico','hist'],['d-upload','Upload','upload'],['d-usuarios','Usuários','usuar']]
+    ?[['d-dash','Dashboard','painel'],['d-kpi','KPIs','semana'],['d-daily','Daily','daily'],['d-ativ','Atividade','ativ'],['d-proxsem','A semana que vem','agenda'],['d-tarefas','Tarefas','tarefas'],['d-guia','Guia do dia','guia'],['d-investor','Investor','carteira'],['d-agenda','Agenda','agenda'],['d-historico','Histórico','hist'],['d-upload','Upload','upload'],['d-usuarios','Usuários','usuar']]
     :USER.perfil==='head'
     ?[['d-dash','Dashboard','painel'],['d-ativ','Atividade','ativ'],['d-tarefas','Tarefas','tarefas'],['d-guia','Guia do dia','guia'],['d-agenda','Agenda','agenda'],['d-historico','Histórico','hist'],['a-upload','Subir planilha','upload'],['a-dash','Meu painel','painel']]
     :[['d-dash','Dashboard','painel'],['a-opps','Guia do dia','guia'],['d-tarefas','Tarefas','tarefas'],['d-ativ','Atividade','ativ'],['d-agenda','Agenda','agenda'],['d-metas','Metas','metas'],['d-historico','Histórico','hist'],['a-upload','Subir planilha','upload'],['a-dash','Meu painel','painel']];
@@ -4193,7 +4193,7 @@ function buildNav(){
   else if(isDiretor||ehOps()){let i=tabs.findIndex(t=>t[0]==='d-investor');if(i<0)i=tabs.findIndex(t=>t[0]==='a-opps');tabs.splice(i+1,0,['d-equipe','Times parceiros','usuar'])}
   // menu em seções, cada uma com o nome em cima
   const NVG_SECOES=['Gestão e números','Geração de oportunidades','Funil de vendas','Operacional'];
-  const NVG_DE={'d-dash':0,'d-daily':0,'d-ativ':0,'d-metas':0,'a-dash':0,
+  const NVG_DE={'d-dash':0,'d-kpi':0,'d-daily':0,'d-ativ':0,'d-metas':0,'a-dash':0,
     'd-investor':1,'d-equipe':1,
     'a-opps':2,'d-guia':2,'d-tarefas':2,'d-agenda':2,'d-proxsem':2,
     'd-historico':3,'d-upload':3,'a-upload':3,'d-usuarios':3};
@@ -4261,6 +4261,7 @@ function renderCurView(){
   const c=document.getElementById('main-content');
   const v=curView;
   if(v==='d-dash')renderDashboard(c);
+  else if(v==='d-kpi')renderKPIs(c);
   else if(v==='diretor')renderDiretor(c);
   else if(v==='d-pipeline')renderDPipeline(c);
   else if(v==='d-guia'){renderAssessorOpps(c);um1Injeta(c)}
@@ -12135,6 +12136,236 @@ async function lerFotoDoMes(comp){
   try{const r=await db('GET','metas','','area=eq.'+AREA_FOTO+'&assessor=eq.'+comp+'&order=created_at.desc&limit=1');
     f=r&&r[0]?JSON.parse(r[0].produto||'null'):null}catch(e){f=null}
   window._fotos[comp]=f;return f;
+}
+// ══ KPIs: WTD E MTD POR ETAPA, ÁREA E EMPRESA ══
+// Quatro etapas do funil, cada uma com o acumulado da semana (WTD) e do mês
+// (MTD), a meta do mês e o gráfico do realizado contra a projeção da meta
+// (distribuída pelos dias úteis). As contas são as mesmas da foto do mês:
+// marcadas = clique em Marcou (+ incluídas à mão), realizadas = "Aconteceu"
+// registrado, para fechar = dia em que o card topou, fechados = boletados.
+const AREA_KPI='kpi_meta';   // metas: produto = "AAAA-MM|empresa|area|etapa", meta_valor = quantidade
+const KPI_ET=[
+  {k:'mar',rot:'Reuniões marcadas',sub:'clique em Marcou'},
+  {k:'mac',rot:'Reuniões realizadas',sub:'“Aconteceu” registrado'},
+  {k:'fec',rot:'Negócios para fechar',sub:'cliente topou'},
+  {k:'bol',rot:'Negócios fechados',sub:'boletados'},
+];
+const kpiSt=()=>window._kpi||(window._kpi={emp:empAtual()||'',area:'',ym:localISO(new Date()).slice(0,7),ed:false});
+const kpiPodeEditar=()=>!!USER&&USER.perfil==='diretor';
+function kpiColeta(de,ate){
+  const C=window._kpiC;
+  if(C&&C.raw===OPPS_RAW&&C.metas===METAS_RAW&&C.de===de&&C.ate===ate)return C.ev;
+  const out=[];
+  const antEmp=window._emp;window._emp='';aplicaEmpresa();
+  const antA=window._atArea,antE=window._apEmp;
+  try{
+    const ajs=ajustesAtiv();
+    const empAj=id=>{const a=ajs.find(x=>x.id===id);return (a&&a.campos[5])||EMP_PADRAO};
+    window._apEmp='';window._atArea='';const ops=atPessoas('ops');
+    Object.keys(AREAS).forEach(ak=>{
+      window._atArea=ak;
+      ops.forEach(p=>atApura(p,de,ate).mar.forEach(x=>out.push({t:'mar',id:x.e.aj?'':String(x.r.id),cli:x.r.cliente||'',
+        area:x.r.area||ak,emp:x.e.aj?empAj(x.e.aj):empresaDe(x.r),iso:x.e.iso,valor:0})));
+    });
+    window._atArea='';
+    fuBase().forEach(r=>{
+      const base={id:String(r.id),cli:r.cliente||'',area:r.area,emp:empresaDe(r)};
+      const a=aconteceuNoPeriodo(r,de,ate);
+      if(a)out.push(Object.assign({t:'mac',iso:a.iso,valor:r.atual||r.pipe||0},base));
+      const f=eventosDe(r).filter(e=>e.t==='fec'&&e.iso>=de&&e.iso<=ate).slice(-1)[0];
+      if(f)out.push(Object.assign({t:'fec',iso:f.iso,valor:r.atual||r.pipe||0},base));
+      if(isBol(r)){const d=dsDataBol(r);if(dsDentro(d,de,ate))out.push(Object.assign({t:'bol',iso:d,valor:r.atual||0},base))}
+    });
+  }finally{window._atArea=antA;window._apEmp=antE;window._emp=antEmp;aplicaEmpresa()}
+  window._kpiC={raw:OPPS_RAW,metas:METAS_RAW,de,ate,ev:out};
+  return out;
+}
+const kpiMetaRow=(ym,emp,ak,k)=>(METAS_RAW||[]).filter(x=>x.area===AREA_KPI&&String(x.produto||'')===ym+'|'+emp+'|'+ak+'|'+k).slice(-1)[0];
+function kpiMeta(ym,k,emp,ak){
+  let s=0;
+  (emp?[emp]:empresasDoUsuario()).forEach(e=>(ak?[ak]:areasVis().map(([a])=>a)).forEach(a=>{
+    const m=kpiMetaRow(ym,e,a,k);if(m)s+=+m.meta_valor||0}));
+  return s;
+}
+function kpiSet(k,v){const s=kpiSt();s[k]=v;renderKPIs()}
+function kpiMes(d){const s=kpiSt();const[y,m]=s.ym.split('-').map(Number);s.ym=localISO(new Date(y,m-1+d,1)).slice(0,7);renderKPIs()}
+function kpiCss(){
+  if(document.getElementById('kpx-css'))return;
+  const st=document.createElement('style');st.id='kpx-css';
+  st.textContent=`
+.kpx-bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:16px}
+.kpx-grp{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.kpx-grp>span{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-right:4px}
+.kpx-chip{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:5px 12px;font-size:12px;cursor:pointer}
+.kpx-chip.on{background:var(--wine);border-color:var(--wine);color:#fff}
+.kpx-mes{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px}
+.kpx-mes button{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:6px;width:28px;height:28px;cursor:pointer}
+.kpx-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.kpx-c{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 16px 12px}
+.kpx-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.kpx-h b{font-size:14px}.kpx-h i{font-size:11px;color:var(--muted);font-style:normal}
+.kpx-n{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 10px}
+.kpx-n div{background:var(--surf2);border-radius:8px;padding:8px 10px}
+.kpx-n span{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.kpx-n strong{display:block;font-size:20px;margin-top:2px}
+.kpx-n small{display:block;font-size:10.5px;color:var(--muted)}
+.kpx-st{font-size:11.5px;margin-bottom:8px;color:var(--muted)}
+.kpx-st .ok{color:var(--wine);font-weight:700}.kpx-st .atr{color:var(--red);font-weight:700}
+.kpx-cv{position:relative;height:190px}
+.kpx-t{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+.kpx-t th{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:right;padding:7px 8px;border-bottom:1px solid var(--border)}
+.kpx-t th:first-child,.kpx-t td:first-child{text-align:left}
+.kpx-t td{padding:7px 8px;border-bottom:1px solid var(--border-l);text-align:right;white-space:nowrap}
+.kpx-t tr.cl{cursor:pointer}.kpx-t tr.cl:hover td{background:var(--hover)}
+.kpx-t tr.on td{background:var(--wine-l)}
+.kpx-t tr.tot td{font-weight:700;border-top:1px solid var(--border)}
+.kpx-t td small{color:var(--muted);font-size:10.5px}
+.kpx-t input{width:64px;text-align:right;border:1px solid var(--border);border-radius:6px;padding:4px 6px;background:var(--card);color:var(--text)}
+.kpx-sec{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-top:16px;overflow-x:auto}
+.kpx-sec h3{margin:0 0 4px;font-size:14px}
+.kpx-nota{font-size:11.5px;color:var(--muted)}
+`;
+  document.head.appendChild(st);
+}
+function renderKPIs(c=document.getElementById('main-content')){
+  kpiCss();
+  Object.keys(charts).filter(k=>k.startsWith('kpx')).forEach(k=>{try{charts[k].destroy()}catch(e){}delete charts[k]});
+  const s=kpiSt(),hoje=localISO(new Date()),ymHoje=hoje.slice(0,7);
+  const emps=empresasDoUsuario(),areas=areasVis();
+  if(s.emp&&!emps.includes(s.emp))s.emp='';
+  if(s.area&&!areas.some(([k])=>k===s.area))s.area='';
+  const[y,m]=s.ym.split('-').map(Number);
+  const ini=s.ym+'-01',fim=localISO(new Date(y,m,0)),nDias=new Date(y,m,0).getDate();
+  const corrente=s.ym===ymHoje,futuro=s.ym>ymHoje;
+  const ate=corrente?hoje:fim;
+  const[wIni]=semanaDe(new Date());
+  const de=corrente&&wIni<ini?wIni:ini;
+  const ev=futuro?[]:kpiColeta(de,ate>=de?ate:de);
+  const passa=x=>(!s.emp||x.emp===s.emp)&&(!s.area||x.area===s.area);
+  const evF=ev.filter(passa);
+  const uMes=fnUteisMes(s.ym)||1,uPass=futuro?0:fnUteis(ini,ate);
+  const esperado=Math.min(1,uPass/uMes);
+  const nomeMes=new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  const chip=(k,v,rot)=>'<button class="kpx-chip'+(s[k]===v?' on':'')+'" onclick="kpiSet(\''+k+'\',\''+v+'\')">'+rot+'</button>';
+  const rotRecorte=(s.area?(AREAS[s.area]||{}).name:'Todas as áreas')+' · '+(s.emp?empNome(s.emp):(emps.length>1?'as duas empresas':empNome(emps[0])));
+  let h='<div class="kpx-bar">'
+    +'<div class="kpx-mes"><button onclick="kpiMes(-1)" title="Mês anterior">‹</button><span style="text-transform:capitalize;min-width:150px;text-align:center">'+nomeMes+'</span><button onclick="kpiMes(1)" title="Próximo mês">›</button></div>'
+    +(emps.length>1?'<div class="kpx-grp"><span>Empresa</span>'+chip('emp','','Todas')+emps.map(e=>chip('emp',e,empNome(e))).join('')+'</div>':'')
+    +'<div class="kpx-grp"><span>Área</span>'+(areas.length>1?chip('area','','Todas'):'')+areas.map(([k,a])=>chip('area',k,a.name)).join('')+'</div>'
+    +(kpiPodeEditar()?'<button class="btn wine sm" style="margin-left:auto" onclick="kpiSet(\'ed\','+(!s.ed)+')">'+(s.ed?'Fechar metas':'Definir metas do mês')+'</button>':'')
+    +'</div>';
+  if(s.ed&&kpiPodeEditar())h+=kpiEditor(s.ym,emps,areas,nomeMes);
+  h+='<div class="kpx-nota" style="margin-bottom:10px">'+rotRecorte+' · WTD = de segunda até hoje · MTD = do dia 1º até '+(corrente?'hoje':'o fim do mês')
+    +' · '+uPass+' de '+uMes+' dias úteis'+(corrente?' já passaram':'')+'</div>';
+  h+='<div class="kpx-g">'+KPI_ET.map(e=>{
+    const meus=evF.filter(x=>x.t===e.k);
+    const mtd=meus.filter(x=>x.iso>=ini&&x.iso<=ate),wtd=corrente?meus.filter(x=>x.iso>=wIni&&x.iso<=hoje):[];
+    const meta=kpiMeta(s.ym,e.k,s.emp,s.area);
+    const pct=meta?Math.round(mtd.length/meta*100):null;
+    const devia=meta*esperado;
+    const tend=corrente&&uPass?Math.round(mtd.length/uPass*uMes):null;
+    const vol=e.k==='bol'||e.k==='fec'?mtd.reduce((t,x)=>t+(x.valor||0),0):null;
+    const st=futuro?'O mês ainda não começou.'
+      :!meta?'Sem meta definida para este recorte.'
+      :corrente?(mtd.length>=devia?'<span class="ok">No ritmo</span>':'<span class="atr">Abaixo do ritmo</span>')+' · esperado até hoje: '+fnN(devia)+(tend!=null?' · no ritmo atual, fecha o mês em '+tend:'')
+      :(mtd.length>=meta?'<span class="ok">Meta batida</span>':'<span class="atr">Meta não batida</span>');
+    const k='kpx-'+e.k;
+    window['_kpiL_'+e.k]=mtd;
+    return '<div class="kpx-c"><div class="kpx-h"><b>'+e.rot+'</b><i>'+e.sub+'</i></div>'
+      +'<div class="kpx-n">'
+        +'<div><span>WTD</span><strong>'+(corrente?wtd.length:'—')+'</strong><small>'+(corrente?'nesta semana':'só no mês atual')+'</small></div>'
+        +'<div style="cursor:pointer" onclick="kpiLista(\''+e.k+'\')" title="Ver a lista"><span>MTD</span><strong>'+mtd.length+'</strong><small>'+(vol!=null?fmtR(vol):'no mês')+'</small></div>'
+        +'<div><span>Meta</span><strong>'+(meta||'—')+'</strong><small>do mês</small></div>'
+        +'<div><span>Atingido</span><strong>'+(pct!=null?pct+'%':'—')+'</strong><small>da meta</small></div>'
+      +'</div><div class="kpx-st">'+st+'</div>'
+      +'<div class="kpx-cv"><canvas id="'+k+'"></canvas></div></div>';
+  }).join('')+'</div>';
+  h+=kpiTabela(ev,s,emps,areas,ini,ate,corrente,wIni,hoje);
+  c.innerHTML=h;
+  if(futuro)return;
+  // gráficos: realizado acumulado x projeção da meta pelos dias úteis
+  const dark=temaAtual()==='dark',tick=dark?'#A49B98':'#85817C',grid=dark?'#2C2626':'#EEE9E5',cor=dark?'#D4586C':'#7A2233';
+  const dias=[...Array(nDias)].map((_,i)=>localISO(new Date(y,m-1,i+1)));
+  KPI_ET.forEach(e=>{
+    const cv=document.getElementById('kpx-'+e.k);if(!cv||typeof Chart==='undefined')return;
+    const meus=evF.filter(x=>x.t===e.k&&x.iso>=ini&&x.iso<=ate);
+    const meta=kpiMeta(s.ym,e.k,s.emp,s.area);
+    let acc=0;const real=dias.map(d=>{if(d>ate)return null;acc+=meus.filter(x=>x.iso===d).length;return acc});
+    const proj=dias.map(d=>meta?Math.round(meta*fnUteis(ini,d)/uMes*10)/10:null);
+    const ds=[{label:'Realizado',data:real,borderColor:cor,backgroundColor:cor+'22',borderWidth:2.5,fill:true,tension:.2,pointRadius:0,pointHoverRadius:4}];
+    if(meta)ds.push({label:'Projeção da meta',data:proj,borderColor:tick,borderDash:[6,5],borderWidth:1.8,fill:false,tension:0,pointRadius:0,pointHoverRadius:4});
+    charts['kpx'+e.k]=new Chart(cv,{type:'line',data:{labels:dias.map(d=>+d.slice(8)),datasets:ds},
+      options:{responsive:true,maintainAspectRatio:false,animation:{duration:600},interaction:{mode:'index',intersect:false},
+        plugins:{legend:{position:'bottom',labels:{boxWidth:14,font:{size:11},color:tick}},
+          tooltip:{callbacks:{title:x=>'Dia '+x[0].label}}},
+        scales:{x:{grid:{display:false},ticks:{color:tick,maxTicksLimit:16}},y:{beginAtZero:true,grid:{color:grid},ticks:{color:tick,precision:0}}}}});
+  });
+}
+// tabela por área e empresa: MTD / meta de cada etapa; clicar filtra o recorte de cima
+function kpiTabela(ev,s,emps,areas,ini,ate,corrente,wIni,hoje){
+  const linhas=[];
+  emps.forEach(e=>areas.forEach(([ak,a])=>linhas.push({emp:e,ak,rot:a.name+(emps.length>1?' · '+empNome(e):'')})));
+  const cel=(emp,ak,k)=>{
+    const n=ev.filter(x=>x.t===k&&(!emp||x.emp===emp)&&(!ak||x.area===ak)&&x.iso>=ini&&x.iso<=ate).length;
+    const w=corrente?ev.filter(x=>x.t===k&&(!emp||x.emp===emp)&&(!ak||x.area===ak)&&x.iso>=wIni&&x.iso<=hoje).length:null;
+    const mt=kpiMeta(s.ym,k,emp,ak);
+    return '<td><b>'+n+'</b>'+(mt?' <small>/ '+mt+' · '+Math.round(n/mt*100)+'%</small>':'')+(w!=null?'<br><small>WTD '+w+'</small>':'')+'</td>';
+  };
+  return '<div class="kpx-sec"><h3>Por área e empresa</h3><div class="kpx-nota" style="margin-bottom:6px">MTD / meta do mês · clique numa linha para ver os gráficos dela.</div>'
+    +'<table class="kpx-t"><thead><tr><th>Área</th>'+KPI_ET.map(e=>'<th>'+e.rot+'</th>').join('')+'</tr></thead><tbody>'
+    +linhas.map(l=>'<tr class="cl'+(s.emp===l.emp&&s.area===l.ak?' on':'')+'" onclick="kpiFoco(\''+l.emp+'\',\''+l.ak+'\')">'
+      +'<td>'+l.rot+'</td>'+KPI_ET.map(e=>cel(l.emp,l.ak,e.k)).join('')+'</tr>').join('')
+    +'<tr class="tot cl" onclick="kpiFoco(\'\',\'\')"><td>Total</td>'+KPI_ET.map(e=>cel('','',e.k)).join('')+'</tr>'
+    +'</tbody></table></div>';
+}
+function kpiFoco(emp,ak){const s=kpiSt();s.emp=emp;s.area=ak;renderKPIs();document.getElementById('main-content').scrollTo?.({top:0,behavior:'smooth'})}
+function kpiLista(k){
+  const L=window['_kpiL_'+k]||[],e=KPI_ET.find(x=>x.k===k)||{};
+  const rows=L.filter(x=>x.id).map(x=>Object.assign({},(OPPS_RAW||[]).find(r=>String(r.id)===x.id)||{id:x.id,cliente:x.cli,area:x.area},{_kd:x.iso}));
+  const mao=L.filter(x=>!x.id).length;
+  (window._dsL=window._dsL||{})['kpx-'+k]={titulo:e.rot+' no mês'+(mao?' (+'+mao+' incluída'+(mao>1?'s':'')+' à mão)':''),rows,
+    o:{colData:'Dia',data:r=>dataBR(r._kd),valor:r=>k==='mar'||k==='mac'?0:(r.atual||r.pipe||0)}};
+  dsAbrir('kpx-'+k);
+}
+function kpiEditor(ym,emps,areas,nomeMes){
+  const ant=(()=>{const[y,m]=ym.split('-').map(Number);return localISO(new Date(y,m-2,1)).slice(0,7)})();
+  const inp=(e,ak,k)=>{const m=kpiMetaRow(ym,e,ak,k),v=m&&+m.meta_valor>0?+m.meta_valor:'';
+    const pa=kpiMetaRow(ant,e,ak,k);
+    return '<td><input id="kpx-m-'+e+'-'+ak+'-'+k+'" inputmode="numeric" value="'+v+'" placeholder="'+(pa&&+pa.meta_valor>0?pa.meta_valor:'')+'"></td>'};
+  return '<div class="kpx-sec" style="margin:0 0 16px"><h3 style="text-transform:none">Metas de '+nomeMes+'</h3>'
+    +'<div class="kpx-nota" style="margin-bottom:6px">Quantidade no mês, por área e empresa. Vazio = sem meta. O número cinza é a meta do mês anterior.</div>'
+    +'<table class="kpx-t"><thead><tr><th>Área</th>'+KPI_ET.map(e=>'<th>'+e.rot+'</th>').join('')+'</tr></thead><tbody>'
+    +emps.map(e=>areas.map(([ak,a])=>'<tr><td>'+a.name+(emps.length>1?' · '+empNome(e):'')+'</td>'+KPI_ET.map(x=>inp(e,ak,x.k)).join('')+'</tr>').join('')).join('')
+    +'</tbody></table><div style="margin-top:10px;display:flex;gap:8px"><button class="btn wine sm" onclick="kpiSalvaMetas()">Salvar metas</button>'
+    +'<button class="btn sm" onclick="kpiCopiaAnterior()">Copiar do mês anterior</button></div></div>';
+}
+function kpiCopiaAnterior(){
+  const s=kpiSt();const[y,m]=s.ym.split('-').map(Number);const ant=localISO(new Date(y,m-2,1)).slice(0,7);
+  let n=0;
+  document.querySelectorAll('input[id^="kpx-m-"]').forEach(el=>{
+    const[,,e,ak,k]=el.id.split('-');const pa=kpiMetaRow(ant,e,ak,k);
+    if(pa&&+pa.meta_valor>0){el.value=pa.meta_valor;n++}
+  });
+  showToast(n?'Copiei '+n+' metas do mês anterior — confira e salve':'O mês anterior não tem metas');
+}
+async function kpiSalvaMetas(){
+  if(!kpiPodeEditar())return;
+  const s=kpiSt();let mud=0;
+  try{
+    for(const el of document.querySelectorAll('input[id^="kpx-m-"]')){
+      const[,,e,ak,k]=el.id.split('-');
+      const v=parseInt(String(el.value).replace(/\D/g,''),10)||0;
+      const m=kpiMetaRow(s.ym,e,ak,k);
+      if(m){if(+m.meta_valor!==v){await db('PATCH','metas',{meta_valor:v},'id=eq.'+m.id);m.meta_valor=v;mud++}}
+      else if(v){
+        const nova={mes:MES_COLUNA,assessor:USER.nome,area:AREA_KPI,produto:s.ym+'|'+e+'|'+ak+'|'+k,meta_valor:v};
+        const res=await db('POST','metas',nova);
+        (METAS_RAW=METAS_RAW||[]).push(normalizaMeta(Object.assign(nova,(Array.isArray(res)&&res[0])||{id:'tmp'+Date.now()})));
+        mud++;
+      }
+    }
+    showToast(mud?'Metas salvas':'Nada mudou',true);s.ed=false;renderKPIs();
+  }catch(err){showToast('Não consegui salvar: '+err.message)}
 }
 // o que este usuário pode ver da foto: o recorte de empresa e, fora o diretor, as áreas dele
 function fotoFiltra(lista,semArea){
