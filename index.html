@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261214-1800';
+const APP_VERSION='20261214-1900';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -8312,9 +8312,9 @@ async function dyTira(ak,id,sist){
   dyPintaForms();dyPintaPrev();
 }
 async function dyVolta(ak,id){await dyOvSet(ak,id,{off:0})}
-async function dyNovaLinha(ak,tipo){
+async function dyNovaLinha(ak,tipo,sub){
   const id='x'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-  await dyOvSet(ak,id,{m:1,t:tipo,h:'',c:'',cl:'',v:0,p:tipo==='pag'?1:0});
+  await dyOvSet(ak,id,{m:1,t:tipo,h:'',c:'',cl:'',v:0,p:tipo==='pag'?1:0,as:sub==='ass'?1:0});
   setTimeout(()=>{const el=document.querySelector('[data-ln="'+id+'"] .dy-i-cli');if(el)el.focus()},120);
 }
 // ── OS TRÊS GESTOS DO FECHAMENTO ──────────────────────────────────────────
@@ -8413,7 +8413,7 @@ function dyArea(ak,dia,modo,cru){
       pago:pg,
       pagoVal:pg?(o.v!==undefined?(+o.v||0):(!f&&r&&dyBoletou(r,dia)?(r.atual||0):val)):0,
       resultado:o.res!==undefined?o.res:(f?'':dyResultado(r,dia)),
-      naoPagou:!!o.np, motivo:o.mt||'',
+      naoPagou:!!o.np, motivo:o.mt||'', ass:!!o.as,
       prox:r?encaminhamento(r).txt:'',
       sumiu:!!(f&&!r),
       editado:!!(o.h!==undefined||o.c!==undefined||o.cl||o.v!==undefined||o.p!==undefined)};
@@ -8438,7 +8438,7 @@ function dyArea(ak,dia,modo,cru){
     itens.push({id,tipo:o.t||'reu',r,sist:false,off:!!o.off,
       hora:o.h||'',cliente:o.c||'',closer:o.cl||closerDaLinha(r,ak,dyEmp()),valor:+o.v||0,
       rod:r?dyRodada(r):'',paga:!!o.p,pago:!!o.pg,pagoVal:o.pg?(+o.v||0):0,
-      naoPagou:!!o.np, motivo:o.mt||'',
+      naoPagou:!!o.np, motivo:o.mt||'', ass:!!o.as,
       resultado:o.res||'',prox:r?encaminhamento(r).txt:(o.nx||''),editado:true,manual:!o.op,pipe:!!o.op});
   });
   const vivos=itens.filter(x=>!x.off);
@@ -8472,7 +8472,9 @@ function dyReuniaoEra(r,dia){
   return (r.historico||[]).some(h=>h.campo==='Reunião marcada'&&isoDia(h.de)===dia);
 }
 const dyVal=r=>(r.atual||r.pipe||0);
-const somaProj=lista=>lista.reduce((s,x)=>s+((x.tipo==='pag'||x.paga)?(x.valor||0):0),0);
+// Saúde: o fechamento se divide em 'o que assina hoje' (x.ass) e 'o que paga hoje'. Assinatura não é dinheiro entrando.
+const dySaude=ak=>ak==='saude';
+const somaProj=lista=>lista.reduce((s,x)=>s+(((x.tipo==='pag'&&!x.ass)||(x.tipo!=='pag'&&x.paga))?(x.valor||0):0),0);
 // A projeção é a soma das linhas que estão na folha. Antes somava também o
 // que já tinha sido boletado antes da daily: o total não batia com a lista.
 const dyProj=d=>somaProj(d.reun.concat(d.pagam));
@@ -8481,7 +8483,7 @@ const dyProjC=c=>somaProj([].concat(c.reun,c.pagam));
 // valendo a linha de fechamento (é ela que tem o valor da boleta). Mesmo cliente =
 // mesmo card OU mesmo nome (o fechamento lançado à mão não tem o id do card)
 const somaPago=lista=>{const m=new Map();
-  lista.forEach(x=>{if(!x||!x.pagoVal)return;const k=norm(x.cliente||'')||x.id||x;const a=m.get(k);
+  lista.forEach(x=>{if(!x||!x.pagoVal||x.ass)return;const k=norm(x.cliente||'')||x.id||x;const a=m.get(k);
     if(!a||(a.tipo!=='pag'&&x.tipo==='pag'))m.set(k,x)});
   let s=0;m.forEach(x=>{s+=x.pagoVal||0});return s};
 
@@ -8695,12 +8697,13 @@ function dyRelQuadro(){
   const chip=x=>{
     if(!fech)return '';
     const reu=x.tipo!=='pag';
-    const st=reu?({sim:['ok','Rolou'],remarcou:['mid','Remarcou'],nao:['no','Não rolou']}[x.resultado]||['', '—'])
+    const st=x.ass?({sim:['ok','Assinou'],nao:['no','Não assinou']}[x.resultado]||['','—'])
+      :reu?({sim:['ok','Rolou'],remarcou:['mid','Remarcou'],nao:['no','Não rolou']}[x.resultado]||['', '—'])
       :(x.pago?['ok','Pagou']:x.naoPagou?['no','Não pagou']:['','—']);
     return '<i class="qd-ch '+st[0]+'">'+st[1]+'</i>';
   };
-  const linhas=(t,l)=>porCloser(l).map(([c,ll])=>{
-    const pl=t==='reu'?(fech?ll.filter(x=>x.resultado==='sim').length+'/'+ll.length:ll.length)
+  const linhas=(t,l,sub)=>porCloser(l).map(([c,ll])=>{
+    const pl=sub==='ass'?(fech?ll.filter(x=>x.resultado==='sim').length+'/'+ll.length:ll.length+' · '+dyK(ll.reduce((s,x)=>s+(x.valor||0),0))):t==='reu'?(fech?ll.filter(x=>x.resultado==='sim').length+'/'+ll.length:ll.length)
       :(fech?ll.filter(x=>x.pago).length+'/'+ll.length+' · '+dyK(somaPago(ll)):ll.length+' · '+dyK(ll.reduce((s,x)=>s+(x.valor||0),0)));
     return '<div class="qd-cl"><b>'+E(c)+'</b><span>'+pl+'</span></div>'
       +ll.map(x=>{const reu=x.tipo!=='pag';
@@ -8715,12 +8718,13 @@ function dyRelQuadro(){
     const mL=dymN(dia,emp,ak,'calls'),mM=dymN(dia,emp,ak,'goal'),ob=dymT(dia,emp,ak,'obs');
     if(!d.reun.length&&!d.pagam.length&&!L.n&&!M.n&&!mL&&!mM)return '';
     const reun=[].concat(d.reun).sort((a,b)=>(a.hora||'99').localeCompare(b.hora||'99'));
-    const R=d.reun.length,P=d.pagam.length,fez=d.reun.filter(x=>x.resultado==='sim').length,pg=d.pagam.filter(x=>x.pago).length;
+    const pgL=d.pagam.filter(x=>!x.ass),asL=d.pagam.filter(x=>x.ass);
+    const R=d.reun.length,P=d.pagam.length,fez=d.reun.filter(x=>x.resultado==='sim').length,pg=pgL.filter(x=>x.pago).length;
     const proj=dyProj(d),pago=somaPago(d.reun.concat(d.pagam));
     const k=(l,v,s)=>'<div><span>'+l+'</span><b>'+v+'</b>'+(s?'<em>'+s+'</em>':'')+'</div>';
     const kp=fech
-      ?k('Reuniões',fez+'/'+R,'rolaram')+k('Fechamentos',pg+'/'+P,'pagos')+k('Pago',dyK(pago),'de '+dyK(proj))
-      :k('Reuniões',R,'no plano')+k('Fechamentos',P,'no plano')+k('Projeção',dyK(proj),'');
+      ?k('Reuniões',fez+'/'+R,'rolaram')+(dySaude(ak)?k('Assinaturas',asL.filter(x=>x.resultado==='sim').length+'/'+asL.length,'assinaram')+k('Pagamentos',pg+'/'+pgL.length,'pagos'):k('Fechamentos',pg+'/'+P,'pagos'))+k('Pago',dyK(pago),'de '+dyK(proj))
+      :k('Reuniões',R,'no plano')+(dySaude(ak)?k('Assina hoje',asL.length,'no plano')+k('Paga hoje',pgL.length,'no plano'):k('Fechamentos',P,'no plano'))+k('Projeção',dyK(proj),'');
     // de manhã é o objetivo do Sales Ops; no fechamento, o que fez contra o objetivo
     const so=fech
       ?k('Marcadas',M.n+(mM?'/'+mM:''),'reuniões')+k('Ligações',L.n+(mL?'/'+mL:''),'Sales Ops')
@@ -8728,7 +8732,10 @@ function dyRelQuadro(){
     return '<div class="qd-col"><div class="qd-h">'+A.name+'</div>'
       +'<div class="qd-k">'+kp+so+'</div>'
       +'<div class="qd-s">Reuniões do dia</div>'+(R?linhas('reu',reun):'<div class="qd-v">sem reuniões</div>')
-      +'<div class="qd-s">Fechamentos do dia</div>'+(P?linhas('pag',d.pagam):'<div class="qd-v">sem fechamentos</div>')
+      +(!dySaude(ak)?'<div class="qd-s">Fechamentos do dia</div>'+(P?linhas('pag',d.pagam):'<div class="qd-v">sem fechamentos</div>')
+        :(()=>{const a=d.pagam.filter(x=>x.ass),p=d.pagam.filter(x=>!x.ass);
+          return '<div class="qd-s">O que assina hoje</div>'+(a.length?linhas('pag',a,'ass'):'<div class="qd-v">nada para assinar</div>')
+            +'<div class="qd-s">O que paga hoje</div>'+(p.length?linhas('pag',p):'<div class="qd-v">nada para pagar</div>')})())
       +((ml.length||(fech&&ops))?'<div class="qd-s">Sales Ops'+(ops?' · '+E(ops):'')+' · marcadas</div>'
         +(ml.length?'<div class="qd-mk">'+ml.map(x=>'<span'+(x.depois?' class="perd"':'')+'>'+E(x.cliente||'')+'</span>').join('')+'</div>':'<div class="qd-v">nenhuma marcada</div>'):'')
       +(fech&&ob.trim()?'<div class="qd-nota">'+E(ob.trim())+'</div>':'')
@@ -8981,7 +8988,7 @@ function dzArea(ak,A,d,modo){
   const q=s=>"'"+String(s).replace(/'/g,"\\'")+"'";
   const it=x=>{
     const reu=x.tipo!=='pag';
-    const cls=reu?({sim:'ok',nao:'no',remarcou:'mid'}[x.resultado]||''):(x.pago?'ok':x.naoPagou?'no':'');
+    const cls=(reu||x.ass)?({sim:'ok',nao:'no',remarcou:'mid'}[x.resultado]||''):(x.pago?'ok':x.naoPagou?'no':'');
     const abre=x.r?' onclick="openEdit(\''+x.r.id+'\')" title="Abrir a oportunidade"':'';
     const sub=reu
       ?[(x.hora?dyHH(x.hora):''),x.rod||''].filter(Boolean).join(' · ')
@@ -9007,26 +9014,34 @@ function dzArea(ak,A,d,modo){
         ?bt('✓ Rolou',x.resultado==='sim','ok','dyRes('+q(ak)+','+q(x.id)+',\''+(x.resultado==='sim'?'':'sim')+'\')')
           +bt('↻ Remarcou',x.resultado==='remarcou','mid','dyRes('+q(ak)+','+q(x.id)+',\''+(x.resultado==='remarcou'?'':'remarcou')+'\')')
           +bt('✕ Não rolou',x.resultado==='nao','no','dyRes('+q(ak)+','+q(x.id)+',\''+(x.resultado==='nao'?'':'nao')+'\')')
+        :x.ass?bt('✓ Assinou',x.resultado==='sim','ok','dyRes('+q(ak)+','+q(x.id)+',\''+(x.resultado==='sim'?'':'sim')+'\')')
+          +bt('✕ Não assinou',x.resultado==='nao','no','dyRes('+q(ak)+','+q(x.id)+',\''+(x.resultado==='nao'?'':'nao')+'\')')
         :bt('✓ Pagou',x.pago,'ok','dyPg('+q(ak)+','+q(x.id)+','+(x.pago?0:1)+')')
           +bt('✕ Não pagou',x.naoPagou&&!x.pago,'no','dyNp('+q(ak)+','+q(x.id)+','+(x.naoPagou?0:1)+')'))
       +'</div><input class="dz-ob" placeholder="o que rolou (vai na foto)" value="'+dyEsc(x.motivo)+'" oninput="dyDigita('+q(ak)+','+q(x.id)+',\'mt\',this)" onblur="dyEdita('+q(ak)+','+q(x.id)+',\'mt\',this)" onkeydown="if(event.key===\'Enter\')this.blur()">';
     return '<div class="dz-it '+cls+'" data-ln="'+x.id+'"><div class="dz-it-l"><div class="nm">'+nome
       +'<small>'+clSel+dyEsc(sub)+(x.pipe?' · do pipeline':'')+(x.manual?' · fora do sistema':'')+'</small>'+extra+'</div>'
       +(reu&&x.paga&&x.valor?'<span class="vl">'+dyK(x.valor)+'</span>':'')
+      +(!reu&&dySaude(ak)&&modo!=='close'?'<button class="dz-mv" title="'+(x.ass?'Passar para o que paga hoje':'Passar para o que assina hoje')+'" onclick="dyOvSet('+q(ak)+','+q(x.id)+',{as:'+(x.ass?0:1)+'})">'+(x.ass?'↓ paga':'↑ assina')+'</button>':'')
       +'<button class="dz-x" title="Tirar da daily de hoje" onclick="dyTira('+q(ak)+','+q(x.id)+','+(x.sist?1:0)+')">×</button></div>'
       +res+'</div>';
   };
   // dentro de cada coluna, as linhas separadas por closer, com o placar de cada um
   const porCloser=l=>{const g={};l.forEach(x=>{const c=(x.closer&&x.closer!=='Sem closer')?x.closer:'Sem closer';(g[c]=g[c]||[]).push(x)});
     return Object.entries(g).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]))};
-  const placar=(t,l)=>t==='reu'
+  const placar=(t,l,sub)=>sub==='ass'
+    ?(modo==='close'?l.filter(x=>x.resultado==='sim').length+' de '+l.length+' assinaram':l.length+' · '+dyK(l.reduce((s,x)=>s+(x.valor||0),0)))
+    :t==='reu'
     ?(modo==='close'?l.filter(x=>x.resultado==='sim').length+' de '+l.length+' rolaram':l.length+(l.length===1?' reunião':' reuniões'))
     :(modo==='close'?l.filter(x=>x.pago).length+' de '+l.length+' pagaram · '+dyK(somaPago(l)):l.length+' · '+dyK(l.reduce((s,x)=>s+(x.valor||0),0)));
-  const zona=(t,rot,lista)=>'<div><div class="dz-lbl"><span>'+rot+'</span><span>'+lista.length+'</span></div>'
-    +'<div class="dz-zone" data-ak="'+ak+'" data-t="'+t+'">'
-    +(lista.length?porCloser(lista).map(([c,l])=>'<div class="dz-cl"><b>'+dyEsc(c)+'</b><span>'+placar(t,l)+'</span></div>'+l.map(it).join('')).join('')
+  const zona=(t,rot,lista,sub)=>'<div><div class="dz-lbl"><span>'+rot+'</span><span>'+lista.length+'</span></div>'
+    +'<div class="dz-zone" data-ak="'+ak+'" data-t="'+t+'"'+(sub?' data-sub="'+sub+'"':'')+'>'
+    +(lista.length?porCloser(lista).map(([c,l])=>'<div class="dz-cl"><b>'+dyEsc(c)+'</b><span>'+placar(t,l,sub)+'</span></div>'+l.map(it).join('')).join('')
       :'<div class="dz-vazio">'+(modo==='close'?'nada planejado':'arraste do pipeline para cá')+'</div>')
-    +'</div><div class="dz-mais"><button onclick="dyNovaLinha('+q(ak)+',\''+t+'\')">+ '+(t==='reu'?'reunião':'fechamento')+' fora do sistema</button></div></div>';
+    +'</div><div class="dz-mais"><button onclick="dyNovaLinha('+q(ak)+',\''+t+'\''+(sub?',\''+sub+'\'':'')+')">+ '+(t==='reu'?'reunião':sub==='ass'?'assinatura':sub==='pag'?'pagamento':'fechamento')+' fora do sistema</button></div></div>';
+  // Saúde: o fechamento vira dois blocos, um embaixo do outro
+  const zonaFech=()=>!dySaude(ak)?zona('pag','Fechamentos do dia',d.pagam)
+    :'<div class="dz-fech2">'+zona('pag','O que assina hoje',d.pagam.filter(x=>x.ass),'ass')+zona('pag','O que paga hoje',d.pagam.filter(x=>!x.ass),'pag')+'</div>';
   // ── SALES OPS: ligações e reuniões marcadas no dia, e quais foram ──
   const salesOps=(()=>{
     const L=dyLigacoes(ak,dyData(),dyEmp(),d),M=dyMarcadas(ak,dyData(),dyEmp(),d),ml=dyMarcLista(d),ops=papel(ak,dyEmp(),'ops');
@@ -9074,7 +9089,7 @@ function dzArea(ak,A,d,modo){
       :d.reun.length+(d.reun.length===1?' reunião':' reuniões')+' · '+d.pagam.length+' p/ fechar · projeção '+dyK(proj))
     +'</span></div>'
     +dzResumoArea(ak,d,modo,'dz-sum dz-sum-a')
-    +'<div class="dz-cols">'+zona('reu','Reuniões do dia',reun)+zona('pag','Fechamentos do dia',d.pagam)+'</div>'
+    +'<div class="dz-cols">'+zona('reu','Reuniões do dia',reun)+zonaFech()+'</div>'
     +salesOps
     +(d.fora.length?'<div class="dy-fora" style="margin-top:8px">Tirados hoje: '+d.fora.map(x=>'<button class="dy-volta" title="Trazer de volta" onclick="dyVolta('+q(ak)+','+q(x.id)+')">'+dyEsc(x.cliente||'sem nome')+' ↺</button>').join('')+'</div>':'')
     +(modo==='close'?'<label class="dy-f" style="margin-top:10px"><span>Observação do dia (vai na foto)</span><input value="'+dyEsc(dymT(dia,emp,ak,'obs'))+'" onblur="dyCampo(\''+ak+'\',\'obs\',this,\'t\')" onkeydown="if(event.key===\'Enter\')this.blur()"></label>':'')
@@ -9125,8 +9140,10 @@ function dzPintaPipe(){
 // o resumo de UMA área (o mesmo quadro na tela e na foto do CEO)
 function dzResumoArea(ak,d,modo,cls){
   const dia=dyData(),emp=dyEmp();
-  const R=d.reun.length,P=d.pagam.length,proj=dyProj(d);
-  const fez=d.reun.filter(x=>x.resultado==='sim').length,pg=d.pagam.filter(x=>x.pago).length,pago=somaPago(d.reun.concat(d.pagam));
+  const pgL=d.pagam.filter(x=>!x.ass),asL=d.pagam.filter(x=>x.ass);
+  const R=d.reun.length,P=pgL.length,proj=dyProj(d);
+  const fez=d.reun.filter(x=>x.resultado==='sim').length,pg=pgL.filter(x=>x.pago).length,pago=somaPago(d.reun.concat(d.pagam));
+  const assC=dySaude(ak)?(modo==='close'?'<div><span>Assinaram</span><b>'+asL.filter(x=>x.resultado==='sim').length+' de '+asL.length+'</b><em>'+dyPct(asL.filter(x=>x.resultado==='sim').length,asL.length)+'</em></div>':'<div><span>Assinaturas no plano</span><b>'+asL.length+'</b></div>'):'';
   const L=dyLigacoes(ak,dia,emp,d),M=dyMarcadas(ak,dia,emp,d),ml=dyMarcLista(d);
   const mL=dymN(dia,emp,ak,'calls'),mM=dymN(dia,emp,ak,'goal');
   const c=(l,v,e)=>'<div><span>'+l+'</span><b>'+v+'</b>'+(e?'<em>'+e+'</em>':'')+'</div>';
@@ -9136,9 +9153,9 @@ function dzResumoArea(ak,d,modo,cls){
     nomes.length?nomes.slice(0,6).join(' · ')+(nomes.length>6?' · +'+(nomes.length-6):''):'nenhuma marcada');
   const lig=c('Ligações do Sales Ops',L.n+(mL?'<small style="font-size:.6em;opacity:.6"> / '+mL+'</small>':''),mL?dyPct(L.n,mL)+' da meta':'');
   return '<div class="'+cls+'">'+(modo==='close'
-    ?c('Reuniões que rolaram',fez+' de '+R,dyPct(fez,R))+c('Fechamentos pagos',pg+' de '+P,dyPct(pg,P))
+    ?c('Reuniões que rolaram',fez+' de '+R,dyPct(fez,R))+assC+c(dySaude(ak)?'Pagamentos feitos':'Fechamentos pagos',pg+' de '+P,dyPct(pg,P))
       +c('Valor pago',dyK(pago),'de '+dyK(proj)+' projetados')+marc+lig
-    :c('Reuniões no plano',R,'')+c('Fechamentos no plano',P,'')+c('Projeção de pagamento',dyK(proj),'')
+    :c('Reuniões no plano',R,'')+assC+c(dySaude(ak)?'Pagamentos no plano':'Fechamentos no plano',P,'')+c('Projeção de pagamento',dyK(proj),'')
       +c('Meta de marcação',mM||'—','reuniões que o Sales Ops vai marcar')+c('Meta de ligações',mL||'—','ligações do Sales Ops'))+'</div>';
 }
 function dzPintaResumo(){
@@ -9146,7 +9163,7 @@ function dzPintaResumo(){
   const dia=dyData(),modo=dyModo();let R=0,P=0,proj=0,fez=0,pg=0,pago=0,ok=0,tot=0,lig=0,mar=0;
   dyAreasDaEmpresa().forEach(([ak])=>{const d=dyArea(ak,dia);
     lig+=dyLigacoes(ak,dia,dyEmp(),d).n;mar+=dyMarcadas(ak,dia,dyEmp(),d).n;
-    R+=d.reun.length;P+=d.pagam.length;proj+=dyProj(d);
+    R+=d.reun.length;P+=d.pagam.filter(x=>!x.ass).length;proj+=dyProj(d);
     fez+=d.reun.filter(x=>x.resultado==='sim').length;
     pg+=d.pagam.filter(x=>x.pago).length;pago+=somaPago(d.reun.concat(d.pagam));
     tot+=d.reun.length+d.pagam.length;ok+=d.reun.filter(x=>x.resultado==='sim').length+d.pagam.filter(x=>x.pago).length});
@@ -9167,18 +9184,18 @@ function dzLiga(){
   document.querySelectorAll('.dz-zone').forEach(z=>{
     z.ondragover=e=>{e.preventDefault();z.classList.add('sobre')};
     z.ondragleave=()=>z.classList.remove('sobre');
-    z.ondrop=e=>{e.preventDefault();z.classList.remove('sobre');const id=e.dataTransfer.getData('text/plain');if(id)dzAdd(id,z.dataset.t,z.dataset.ak)};
+    z.ondrop=e=>{e.preventDefault();z.classList.remove('sobre');const id=e.dataTransfer.getData('text/plain');if(id)dzAdd(id,z.dataset.t,z.dataset.ak,z.dataset.sub)};
   });
 }
-async function dzAdd(id,tipo,akSolto){
+async function dzAdd(id,tipo,akSolto,sub){
   const r=dyBase().find(x=>String(x.id)===String(id));
   if(!r){showToast('Não achei essa oportunidade');return}
   const ak=r.area;
   if(akSolto&&akSolto!==ak)showToast((r.cliente||'O card')+' é de '+((AREAS[ak]||{}).name||ak)+' — entrou na área dele',true);
   const o=dyOv(ak,id);
-  if(o&&o.off){await dyOvSet(ak,id,{off:0});return}
-  await dyOvSet(ak,id,{m:1,op:1,t:tipo,c:r.cliente||'',h:tipo==='reu'?(horaReuniao(r)||''):'',cl:'',v:dyVal(r),p:tipo==='pag'?1:0});
-  showToast((r.cliente||'Oportunidade')+' entrou na daily como '+(tipo==='reu'?'reunião':tipo==='mar'?'reunião marcada pelo Sales Ops':'fechamento'),true);
+  if(o&&o.off){await dyOvSet(ak,id,{off:0,...(sub?{as:sub==='ass'?1:0}:{})});return}
+  await dyOvSet(ak,id,{m:1,op:1,t:tipo,c:r.cliente||'',h:tipo==='reu'?(horaReuniao(r)||''):'',cl:'',v:dyVal(r),p:tipo==='pag'?1:0,as:sub==='ass'?1:0});
+  showToast((r.cliente||'Oportunidade')+' entrou na daily como '+(tipo==='reu'?'reunião':tipo==='mar'?'reunião marcada pelo Sales Ops':sub==='ass'?'assinatura de hoje':sub==='pag'?'pagamento de hoje':'fechamento'),true);
 }
 function dyPintaPrev(){
   const p=document.getElementById('dy-prev');if(!p)return;
@@ -12282,6 +12299,8 @@ function kpiCss(){
 .kpx-leg span{display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
 .kpx-leg svg{flex:none}
 .sbr td{border-bottom:1px solid #EFEAE6;color:#1C1B1A}.sbr th{border-top:0}
+.dz-fech2{display:flex;flex-direction:column;gap:12px}
+.dz-mv{border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:6px;font-size:10.5px;font-weight:700;padding:2px 7px;cursor:pointer;white-space:nowrap;align-self:center}.dz-mv:hover{color:var(--wine);border-color:var(--wine)}
 .kpx-pace{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .kpx-pace div{border:1px solid var(--border-l);border-radius:8px;padding:6px 10px}
 .kpx-pace span{display:block;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
