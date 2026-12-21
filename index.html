@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261214-1900';
+const APP_VERSION='20261221-1000';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -12233,7 +12233,8 @@ function kpiMeta(ym,k,emp,ak){
     const m=kpiMetaRow(ym,e,a,k);if(m)s+=+m.meta_valor||0}));
   return s;
 }
-function kpiSet(k,v){const s=kpiSt();s[k]=v;renderKPIs()}
+// empresa nos KPIs = o seletor do topo (Quark / QRK / Todas): trocar num lado troca no outro
+function kpiSet(k,v){if(k==='emp'){setEmp(v);return}const s=kpiSt();s[k]=v;renderKPIs()}
 function kpiMes(d){const s=kpiSt();const[y,m]=s.ym.split('-').map(Number);s.ym=localISO(new Date(y,m-1+d,1)).slice(0,7);renderKPIs()}
 function kpiCss(){
   if(document.getElementById('kpx-css'))return;
@@ -12361,6 +12362,7 @@ function renderKPIs(c=document.getElementById('main-content')){
   Object.keys(charts).filter(k=>k.startsWith('kpx')).forEach(k=>{try{charts[k].destroy()}catch(e){}delete charts[k]});
   const s=kpiSt(),hoje=localISO(new Date()),ymHoje=hoje.slice(0,7);
   const emps=empresasDoUsuario(),areas=areasVis();
+  s.emp=empAtual()||'';
   if(s.emp&&!emps.includes(s.emp))s.emp='';
   if(s.area&&!areas.some(([k])=>k===s.area))s.area='';
   const[y,m]=s.ym.split('-').map(Number);
@@ -12601,7 +12603,7 @@ async function kpiPrint(copiar){
     catch(e){salvar();showToast('Seu navegador não copiou a imagem — salvei o arquivo nos downloads',true);return}
   }
   salvar();showToast('Relatório salvo nos seus downloads!',true);
-}function kpiFoco(emp,ak){const s=kpiSt();s.emp=emp;s.area=ak;renderKPIs();document.getElementById('main-content').scrollTo?.({top:0,behavior:'smooth'})}
+}function kpiFoco(emp,ak){const s=kpiSt();s.area=ak;if(emp!==(empAtual()||'')){setEmp(emp)}else renderKPIs();document.getElementById('main-content').scrollTo?.({top:0,behavior:'smooth'})}
 function kpiLista(k){
   const L=window['_kpiL_'+k]||[],e=KPI_ET.find(x=>x.k===k)||{};
   const rows=L.filter(x=>x.id).map(x=>Object.assign({},(OPPS_RAW||[]).find(r=>String(r.id)===x.id)||{id:x.id,cliente:x.cli,area:x.area},{_kd:x.iso}));
