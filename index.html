@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261221-1000';
+const APP_VERSION='20261221-1100';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -4184,7 +4184,7 @@ let curView='';
 function buildNav(){
   const isDiretor=USER.perfil==='diretor';
   const tabs=isDiretor
-    ?[['d-dash','Dashboard','painel'],['d-kpi','KPIs','semana'],['d-daily','Daily','daily'],['d-ativ','Atividade','ativ'],['d-proxsem','A semana que vem','agenda'],['d-tarefas','Tarefas','tarefas'],['d-guia','Guia do dia','guia'],['d-investor','Investor','carteira'],['d-agenda','Agenda','agenda'],['d-historico','Histórico','hist'],['d-upload','Upload','upload'],['d-usuarios','Usuários','usuar']]
+    ?[['d-dash','Dashboard','painel'],['d-kpi','KPIs','semana'],['d-daily','Daily','daily'],['d-ativ','Atividade','ativ'],['d-proxsem','A semana','agenda'],['d-tarefas','Tarefas','tarefas'],['d-guia','Guia do dia','guia'],['d-investor','Investor','carteira'],['d-agenda','Agenda','agenda'],['d-historico','Histórico','hist'],['d-upload','Upload','upload'],['d-usuarios','Usuários','usuar']]
     :USER.perfil==='head'
     ?[['d-dash','Dashboard','painel'],['d-ativ','Atividade','ativ'],['d-tarefas','Tarefas','tarefas'],['d-guia','Guia do dia','guia'],['d-agenda','Agenda','agenda'],['d-historico','Histórico','hist'],['a-upload','Subir planilha','upload'],['a-dash','Meu painel','painel']]
     :[['d-dash','Dashboard','painel'],['a-opps','Guia do dia','guia'],['d-tarefas','Tarefas','tarefas'],['d-ativ','Atividade','ativ'],['d-agenda','Agenda','agenda'],['d-metas','Metas','metas'],['d-historico','Histórico','hist'],['a-upload','Subir planilha','upload'],['a-dash','Meu painel','painel']];
@@ -7078,10 +7078,11 @@ function fnSemData(D){
 const trapSvg=cor=>'<svg class="trap" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,0 100,0 94,10 6,10" fill="'+cor+'"/></svg>';
 const AREA_PX_META='px_meta';   // metas: produto = "segunda|area|empresa", meta_valor = R$
 function pxJanela(){
-  const off=Math.max(1,Math.min(4,window._pxOff||1));
+  // 0 = esta semana (padrão), 1 = a semana que vem, até 4 semanas à frente
+  const off=Math.max(0,Math.min(4,window._pxOff==null?0:window._pxOff));
   const d=new Date();d.setDate(d.getDate()+7*off);
   const[a,b]=semanaDe(d);
-  return{de:a,ate:b,off,per:'semana',rot:off===1?'A semana que vem':'Semana de '+brData(a).slice(0,5),sub:brData(a)+' a '+brData(b)};
+  return{de:a,ate:b,off,per:'semana',rot:off===0?'Esta semana':off===1?'A semana que vem':'Semana de '+brData(a).slice(0,5),sub:brData(a)+' a '+brData(b)};
 }
 const pxArea=()=>window._pxArea&&AREAS[window._pxArea]?window._pxArea:'';   // área própria da aba: não herda o filtro das outras
 const pxChave=J=>J.de+'|'+(pxArea()||'todas')+'|'+(empAtual()||'todas');
@@ -7159,15 +7160,15 @@ function renderProxSemana(c=document.getElementById('main-content')){
       +'<div class="px-ft"><b>'+rot+'</b><i>'+sub+'</i></div></div>'
     +'<div class="px-c">'+conteudo+'</div></div>';
   c.innerHTML='<div class="mc-top">'
-    +'<div><h2 class="mc-tit">'+J.rot+'</h2>'
+    +'<div><h2 class="mc-tit">A semana</h2>'
     +'<div class="mc-sub">'+J.sub+' · a organização da semana '+recorteEmpresaHtml()+(pxArea()?' <span class="px-filtro">só '+(AREAS[pxArea()]||{}).name+' <button class="sw-noprint" onclick="window._pxArea=\'\';renderProxSemana()" title="Ver todas as áreas">×</button></span>':'')+'</div></div>'
     +'<div class="mc-ctr"><label class="at-sel"><span>Área</span>'
       +'<select onchange="window._pxArea=this.value;renderProxSemana()">'+optArea+'</select></label>'
       +'<button class="btn sm" onclick="pxPrint()">Baixar print</button></div></div>'
     +'<div class="at-semana sw-noprint">'
-      +'<button onclick="window._pxOff=Math.max(1,(window._pxOff||1)-1);renderProxSemana()" '+(J.off<=1?'disabled ':'')+'title="Semana anterior">◀</button>'
+      +'<button onclick="window._pxOff=Math.max(0,pxJanela().off-1);renderProxSemana()" '+(J.off<=0?'disabled ':'')+'title="Semana anterior">◀</button>'
       +'<b>'+J.rot+'</b><span>'+J.sub+'</span>'
-      +'<button onclick="window._pxOff=Math.min(4,(window._pxOff||1)+1);renderProxSemana()" '+(J.off>=4?'disabled ':'')+'title="Semana seguinte">▶</button></div>'
+      +'<button onclick="window._pxOff=Math.min(4,pxJanela().off+1);renderProxSemana()" '+(J.off>=4?'disabled ':'')+'title="Semana seguinte">▶</button></div>'
     +'<div class="at-card px-card">'
       +etapa(0,'Reuniões marcadas',P.reus.length,nR1+' R1 · '+nR2+' R2',null,listaReu)
       // ordem do funil: o cliente topa antes de ir para boletar
