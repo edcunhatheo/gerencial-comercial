@@ -3426,7 +3426,7 @@ function tempoAtras(iso){
 // mudar) e o TAMANHO do arquivo publicado, que muda em qualquer edição. Sem
 // isso, cada um fica rodando a versão que o navegador guardou — foi assim que
 // duas telas passaram a mostrar números diferentes.
-const APP_VERSION='20261221-1100';
+const APP_VERSION='20261221-1200';
 let _verTimer=null,_verTam=0,_verUlt=0;
 const urlApp=()=>location.href.split('?')[0].split('#')[0];
 // Baixa o arquivo publicado e compara pelo TEXTO. Não dá para usar o
@@ -3768,10 +3768,11 @@ function atApura(nome,de,ate){
 // A reunião é do sales ops que a marcou: o último registro de marcação feito
 // por um sales ops antes do "Aconteceu" (Marcou, data, arrasto, incluído à mão).
 // Sem isso, fica com o sales ops da área quando ele é um só.
+// "Aconteceu" tirado da conta pelo diretor (excl|id|mac|dia|) não conta em lugar nenhum
 function aconteceuNoPeriodo(r,de,ate){
-  const H=r.historico||[];
+  const H=r.historico||[],EX=excluidosAtiv();
   for(let i=0;i<H.length;i++){const h=H[i];
-    if(h.campo===MARCAS.reu.campo&&h.para===MARCAS.reu.on){const d=isoHist(h.data);if(d&&d>=de&&d<=ate)return{iso:d,i}}}
+    if(h.campo===MARCAS.reu.campo&&h.para===MARCAS.reu.on){const d=isoHist(h.data);if(d&&d>=de&&d<=ate&&!EX.has(chaveExcl(r.id,'mac',d,'')))return{iso:d,i}}}
   return null;
 }
 function opsDaReuniao(r,i){
@@ -3910,7 +3911,7 @@ function atDetalhe(ap,k,de,ate){
 function blocoAjustes(q,de,ate){
   const tirados=ajustesAtiv().filter(a=>a.acao==='excl'&&a.campos[1]===q.met
     &&a.campos[2]>=de&&a.campos[2]<=ate
-    &&(!q.quem||norm(a.campos[3]||'')===norm(q.quem)));
+    &&(!q.quem||!a.campos[3]||norm(a.campos[3]||'')===norm(q.quem)));
   return '<div class="at-aj">'
     +'<button class="btn sm" onclick="abrirIncluirAtiv()">+ Incluir à mão</button>'
     +(tirados.length
@@ -3926,7 +3927,8 @@ async function tirarDaConta(rid,t,iso,quem){
   if(!confirm('Tirar este registro da conta?\n\n'+((r&&r.cliente)||rid)+' · '+(MET[t]||{rot:t}).rot
     +' · '+brData(iso)+(quem?' · '+quem:'')
     +'\n\nO card não muda — só este registro deixa de contar na Atividade. Dá para trazer de volta.'))return;
-  try{await ajusteAtivGrava(['excl',rid,t,iso,norm(quem||'')].join('|'))}
+  // realizada sai sem o nome na chave: quem a marcou é deduzido, e a conta vale em todas as telas
+  try{await ajusteAtivGrava(['excl',rid,t,iso,t==='mac'?'':norm(quem||'')].join('|'))}
   catch(e){showToast('Não consegui salvar: '+e.message);return}
   showToast('Tirado da conta',true);renderAtividade();
 }
